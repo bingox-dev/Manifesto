@@ -272,6 +272,110 @@ const mux = async (p, label) => {
 const chip = (p, label) => p.$$eval('#popupUrlList .row.open .fmt', (b, l) => b.find((x) => x.textContent === l)?.click(), label);
 const quality = (p, label) =>
   p.$$eval('#popupUrlList .row.open .q', (b, l) => b.find((x) => x.querySelector('b').textContent === l)?.click(), label);
+// Contrast audit of what is on screen (WCAG 2.2): text against its real background
+// (4.5:1, 3:1 for large text), icons and the edges of controls (3:1), and no text under 11px.
+// With ring set, it also reports the focus outline of `ring` (a selector, or the focused element).
+const audit = (p, ring = '') =>
+  p.evaluate((ringSel) => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 1;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const rgba = (c) => {
+      cx.clearRect(0, 0, 1, 1);
+      cx.fillStyle = 'rgba(0,0,0,0)';
+      cx.fillStyle = c;
+      cx.fillRect(0, 0, 1, 1);
+      const d = cx.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const over = (top, bot) => {
+      const a = top[3] + bot[3] * (1 - top[3]);
+      return a ? [0, 1, 2].map((i) => (top[i] * top[3] + bot[i] * bot[3] * (1 - top[3])) / a).concat(a) : [0, 0, 0, 0];
+    };
+    const bgOf = (el) => {
+      const layers = [];
+      for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+        const c = rgba(getComputedStyle(n).backgroundColor);
+        if (c[3] > 0) layers.push(c);
+        if (c[3] >= 1) break;
+      }
+      return layers.reduceRight((acc, c) => over(c, acc), [255, 255, 255, 1]);
+    };
+    const lum = ([r, g, b]) => {
+      const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (fg, bg) => {
+      const [hi, lo] = [lum(over(fg, bg)), lum(bg)].sort((a, b) => b - a);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const shown = (el) => {
+      if (!el.getClientRects().length || el.closest('.sr-only, :disabled, [aria-disabled="true"]')) return false;
+      for (let n = el; n; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (s.visibility === 'hidden' || Number(s.opacity) < 1) return false;
+      }
+      return true;
+    };
+    const name = (el, text = '') =>
+      `${el.tagName.toLowerCase()}${el.classList.length ? '.' + [...el.classList].join('.') : ''}${text ? ` "${text.trim().slice(0, 28)}"` : ''}`;
+    const out = { text: [], ui: [], small: [] };
+
+    const seen = new Set();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t; (t = walker.nextNode()); ) {
+      const el = t.parentElement;
+      if (!t.textContent.trim() || seen.has(el) || el.closest('option, script, style, svg') || !shown(el)) continue;
+      seen.add(el);
+      const s = getComputedStyle(el);
+      const size = parseFloat(s.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+      const r = ratio(rgba(s.color), bgOf(el));
+      if (r < (large ? 3 : 4.5)) out.text.push(`${name(el, t.textContent)} ${r.toFixed(2)}:1`);
+      if (size < 11) out.small.push(`${name(el, t.textContent)} ${size}px`);
+    }
+    for (const el of document.querySelectorAll('input[placeholder]')) {
+      if (el.value || !shown(el)) continue;
+      const r = ratio(rgba(getComputedStyle(el, '::placeholder').color), bgOf(el));
+      if (r < 4.5) out.text.push(`${name(el)} placeholder ${r.toFixed(2)}:1`);
+    }
+    for (const el of document.querySelectorAll('svg.icon')) {
+      if (!shown(el)) continue;
+      const r = ratio(rgba(getComputedStyle(el).stroke), bgOf(el));
+      if (r < 3) out.ui.push(`icon in ${name(el.parentElement)} ${r.toFixed(2)}:1`);
+    }
+    const controls = '.q, .fmt, .chip, .field, .filter, .formats select, .btn:not(.btn-primary):not(.btn-ghost), select, textarea, input[type="number"], input[type="text"]:not(.field input, .filter input)';
+    for (const el of document.querySelectorAll(controls)) {
+      if (!shown(el)) continue;
+      const r = ratio(rgba(getComputedStyle(el).borderTopColor), bgOf(el.parentElement));
+      if (r < 3) out.ui.push(`edge of ${name(el, el.textContent)} ${r.toFixed(2)}:1`);
+    }
+    for (const el of document.querySelectorAll('.switch')) {
+      if (!shown(el)) continue;
+      const r = ratio(rgba(getComputedStyle(el).backgroundColor), bgOf(el.parentElement));
+      if (r < 3) out.ui.push(`${name(el)}[${el.getAttribute('aria-checked')}] track ${r.toFixed(2)}:1`);
+    }
+
+    const el = ringSel ? document.querySelector(ringSel) : document.activeElement;
+    if (el && el !== document.body) {
+      const s = getComputedStyle(el);
+      out.ring = {
+        el: name(el, el.textContent),
+        style: s.outlineStyle,
+        width: parseFloat(s.outlineWidth),
+        ratio: s.outlineStyle === 'none' ? 0 : Number(ratio(rgba(s.outlineColor), bgOf(el.parentElement)).toFixed(2)),
+      };
+    }
+    return out;
+  }, ring);
+const readable = async (p, label) => {
+  const r = await audit(p);
+  const list = (a) => a.slice(0, 8).join('\n      ') + (a.length > 8 ? `\n      ...and ${a.length - 8} more` : '');
+  check(`${label}: text contrast is at least 4.5:1`, !r.text.length, list(r.text));
+  check(`${label}: icons and control edges are at least 3:1`, !r.ui.length, list(r.ui));
+  check(`${label}: no text under 11px`, !r.small.length, list(r.small));
+};
+const ringOk = (r) => r && r.style !== 'none' && r.width >= 2 && r.ratio >= 3;
 const storage = (p, key) => p.evaluate((k) => chrome.storage.local.get(k).then((v) => v[k]), key);
 const setStorage = (p, obj) => p.evaluate((o) => chrome.storage.local.set(o), obj);
 const clipboard = (p) => p.evaluate(() => navigator.clipboard.readText());
@@ -565,6 +669,36 @@ try {
   await sleep(300);
   check('delete removes one entry', !(await names(popup)).includes('en.vtt') && (await names(popup)).length === 5);
 
+  // ---------- contrast and readability ----------
+  await popup.mouse.move(0, 0);
+  await readable(popup, 'list');
+  await tagRows(popup);
+  const tint = (name) =>
+    popup.$eval(rowSel(name), (r) => {
+      const [red, green] = getComputedStyle(r.querySelector('.row-main')).backgroundColor.match(/\d+/g).map(Number);
+      return { drm: r.classList.contains('drm'), reddish: red - green >= 6 };
+    });
+  const drmTint = await tint('stream.mpd');
+  const plainTint = await tint('master.m3u8');
+  check('a DRM row is tinted soft red, other rows are not', drmTint.drm && drmTint.reddish && !plainTint.drm && !plainTint.reddish, JSON.stringify({ drmTint, plainTint }));
+  await openRow(popup, 'stream.mpd');
+  await popup.mouse.move(0, 0);
+  await readable(popup, 'DRM panel');
+  await openRow(popup, 'master.m3u8');
+  await chip(popup, 'N_m3u8DL-RE');
+  await sleep(300);
+  await mux(popup, 'MKV');
+  await popup.mouse.move(0, 0);
+  await readable(popup, 'stream picker');
+  await popup.click('#popupUrlList .row.open .save-name');
+  const fieldRing = (await audit(popup, '#popupUrlList .row.open .field')).ring;
+  await popup.keyboard.press('Tab');
+  const keyRing = (await audit(popup)).ring;
+  check('focus is a solid 2px ring at 3:1 (field and keyboard focus)', ringOk(fieldRing) && ringOk(keyRing), JSON.stringify({ fieldRing, keyRing }));
+  await mux(popup, 'Off');
+  await chip(popup, 'URL');
+  await sleep(300);
+
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     for (const f of fs.readdirSync(SHOTS)) if (f.endsWith('.png')) fs.rmSync(path.join(SHOTS, f));
@@ -663,6 +797,8 @@ try {
   pn = await panel(popup);
   check('popup follows option changes', pn?.method === 'FFmpeg' && pn.cmd.startsWith('ffmpeg -loglevel error '), JSON.stringify(pn));
   check('options page carries the new name', (await opts.title()) === 'Manifesto options');
+  await opts.mouse.move(0, 0);
+  await readable(opts, 'options page');
   if (SHOTS) await opts.screenshot({ path: path.join(SHOTS, 'options.png'), fullPage: true });
 
   await opts.click('#groupPref');

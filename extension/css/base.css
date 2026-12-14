@@ -6,8 +6,11 @@
   --border: #e6eaf0;
   --border-strong: #d6dde7;
   --text: #18202e;
-  --muted: #5b6577;
-  --faint: #737d8e;
+  --muted: #535d6f;
+  --faint: #626b7d;
+  /* edges of buttons, chips and fields: 3:1 or more against what is around them */
+  --control: #838d9c;
+  --control-hover: #646e80;
   --accent: #2f66d8;
   --accent-hover: #2757bd;
   --accent-text: #ffffff;
@@ -17,7 +20,8 @@
   --accent-ink: #1f4aa3;
   --row-hover: #f6f8fb;
   --danger: #b3261e;
-  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  /* focus is a solid outline (it survives Windows High Contrast, a shadow does not) */
+  --ring: 2px solid var(--accent);
 
   --cat-stream-bg: var(--accent-soft);
   --cat-stream-fg: var(--accent-ink);
@@ -30,8 +34,16 @@
 
   --warn-bg: #fdf3e2;
   --warn-fg: #6f450b;
-  --tag-drm-bg: #fcefd9;
-  --tag-drm-fg: #774a0b;
+
+  /* DRM: a soft red */
+  --drm-row: #fdf3f3;
+  --drm-row-hover: #fbeaea;
+  --drm-panel: #fef8f8;
+  --drm-soft: #fde8e7;
+  --drm-line: #efc9c7;
+  --drm-ink: #a8312c;
+  --tag-drm-bg: var(--drm-soft);
+  --tag-drm-fg: var(--drm-ink);
 
   --radius: 9px;
   --mono: 'Cascadia Mono', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
@@ -92,14 +104,19 @@ button {
 }
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  outline: var(--ring);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--faint);
+  opacity: 1;
 }
 
 .btn {
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: var(--radius);
   background: var(--bg);
   font-weight: 500;
@@ -166,7 +183,7 @@ select,
 textarea {
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: var(--radius);
   background: var(--bg);
 }
@@ -176,8 +193,8 @@ input[type='number']:focus,
 select:focus,
 textarea:focus {
   border-color: var(--accent);
-  box-shadow: var(--focus);
-  outline: none;
+  outline: var(--ring);
+  outline-offset: -1px;
 }
 
 textarea {
@@ -223,7 +240,7 @@ textarea:disabled {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #cdd5e0;
+  background: var(--control);
   transition: background-color 0.15s;
 }
 
@@ -278,4 +295,38 @@ textarea:disabled {
 .cat-custom {
   background: var(--cat-custom-bg);
   color: var(--cat-custom-fg);
+}
+
+/* "Increase contrast" in the system settings: stronger greys and edges */
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #3d4657;
+    --faint: #485165;
+    --border: #9aa3b1;
+    --border-strong: #6b7587;
+    --control: #5b6577;
+    --control-hover: #3d4657;
+    --accent-line: #5b82d6;
+    --drm-line: #c97a76;
+  }
+}
+
+/* Windows High Contrast: system colours, so mark states with outlines and borders */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  .formats select.on,
+  .seg:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .switch {
+    border: 1px solid ButtonText;
+  }
+  .switch[aria-checked='true'] {
+    background: Highlight;
+  }
+  .badge,
+  .tag {
+    border: 1px solid CanvasText;
+  }
 }

@@ -146,13 +146,14 @@ body[data-view='sidepanel'] .app {
 }
 
 .seg:has(input:focus-visible) {
-  box-shadow: var(--focus);
+  outline: var(--ring);
+  outline-offset: 1px;
 }
 
 .seg .count {
   font-size: 11px;
   font-weight: 600;
-  color: #8a93a2;
+  color: var(--faint);
 }
 
 .seg:has(input:checked) .count {
@@ -173,14 +174,20 @@ body[data-view='sidepanel'] .app {
   flex: 1;
   min-width: 0;
   height: 28px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: 8px;
-  background: #fbfcfe;
+  background: var(--bg);
 }
 
 .filter:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--focus);
+  outline: var(--ring);
+  outline-offset: -1px;
+}
+
+.filter input[type='text']:focus,
+.field input[type='text']:focus {
+  outline: none;
 }
 
 .filter > .icon {
@@ -216,7 +223,7 @@ body[data-view='sidepanel'] .app {
 .chip {
   height: 26px;
   padding: 0 9px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: 999px;
   background: var(--bg);
   color: #4a5466;
@@ -230,9 +237,10 @@ body[data-view='sidepanel'] .app {
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--accent-line);
+  border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-ink);
+  font-weight: 600;
 }
 
 body[data-view='sidepanel'] .toolbar {
@@ -287,7 +295,7 @@ body[data-view='sidepanel'] .filter {
   border-radius: 5px;
   background: var(--surface-2);
   color: #4a5466;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -326,6 +334,21 @@ body[data-view='sidepanel'] .filter {
   background: var(--accent-softer);
 }
 
+/* a DRM-protected stream: the whole row and its panel in a soft red */
+.row.drm > .row-main {
+  background: var(--drm-row);
+}
+
+.row.drm > .row-main:hover,
+.row.drm.open > .row-main {
+  background: var(--drm-row-hover);
+}
+
+.row.drm .panel {
+  border-color: var(--drm-line);
+  background: var(--drm-panel);
+}
+
 .row-toggle {
   flex: 1;
   min-width: 0;
@@ -340,12 +363,16 @@ body[data-view='sidepanel'] .filter {
   text-align: left;
 }
 
+.row-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
 .row .badge {
   min-width: 40px;
   height: 20px;
   padding: 0 5px;
   border-radius: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .row-text {
@@ -372,7 +399,7 @@ body[data-view='sidepanel'] .filter {
   min-width: 0;
   font-size: 11.5px;
   line-height: 1.35;
-  color: #636d7f;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -387,12 +414,12 @@ body[data-view='sidepanel'] .filter {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 16px;
+  height: 17px;
   padding: 0 5px;
   border-radius: 4px;
   background: var(--surface-2);
   color: #4a5466;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -464,6 +491,11 @@ body[data-view='sidepanel'] .filter {
   color: #3f4859;
 }
 
+.notice.drm {
+  background: var(--drm-soft);
+  color: var(--drm-ink);
+}
+
 .notice-body {
   display: flex;
   flex-direction: column;
@@ -488,7 +520,7 @@ body[data-view='sidepanel'] .filter {
   padding: 0 6px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.7);
-  border: 1px solid #efd9b4;
+  border: 1px solid var(--drm-line);
   font-size: 11px;
   font-weight: 600;
 }
@@ -502,7 +534,7 @@ body[data-view='sidepanel'] .filter {
   align-items: baseline;
   gap: 5px;
   min-width: 0;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .kid span {
@@ -514,7 +546,7 @@ body[data-view='sidepanel'] .filter {
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   user-select: all;
 }
 
@@ -531,14 +563,14 @@ body[data-view='sidepanel'] .filter {
   gap: 0;
   min-width: 0;
   padding: 5px 8px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: 8px;
   background: var(--bg);
   text-align: left;
 }
 
-.q:hover {
-  border-color: #b9c5d6;
+.q:hover:not([aria-pressed='true']) {
+  border-color: var(--control-hover);
 }
 
 .q b {
@@ -549,9 +581,9 @@ body[data-view='sidepanel'] .filter {
 
 .q span {
   max-width: 100%;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.35;
-  color: #636d7f;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -559,7 +591,8 @@ body[data-view='sidepanel'] .filter {
 
 .q[aria-pressed='true'] {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
   color: var(--accent-ink);
 }
 
@@ -678,7 +711,7 @@ body[data-view='sidepanel'] .filter {
   display: flex;
   align-items: center;
   height: 28px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: 8px;
   background: var(--bg);
   overflow: hidden;
@@ -686,7 +719,8 @@ body[data-view='sidepanel'] .filter {
 
 .field:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--focus);
+  outline: var(--ring);
+  outline-offset: -1px;
 }
 
 .field input[type='text'] {
@@ -707,7 +741,7 @@ body[data-view='sidepanel'] .filter {
   padding: 0 8px;
   border-left: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
 }
 
@@ -722,7 +756,7 @@ body[data-view='sidepanel'] .filter {
 .formats select {
   height: 24px;
   padding: 0 7px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--bg);
   color: #3c4658;
@@ -743,7 +777,8 @@ body[data-view='sidepanel'] .filter {
 
 .fmt[aria-pressed='true'],
 .formats select.on {
-  border-color: var(--accent-line);
+  border-color: var(--accent);
+  font-weight: 600;
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
@@ -757,7 +792,7 @@ body[data-view='sidepanel'] .filter {
   background: var(--bg);
   color: #243044;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.55;
   word-break: break-all;
   user-select: text;
@@ -825,7 +860,7 @@ body[data-view='sidepanel'] .filter {
   flex: 1;
   min-width: 0;
   font-size: 11.5px;
-  color: #636d7f;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
