@@ -1,0 +1,12 @@
+{
+  "name": "manifesto-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test core.test.mjs",
+    "e2e": "node e2e.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0"
+  }
+}
