@@ -1,17 +1,20 @@
-First public release.
+Readability update.
+
+### Changes
+
+- DRM-protected streams are now marked in soft red: the row, its panel and the DRM tag
+- Higher contrast for secondary text, and clear edges on buttons, chips and fields
+- Selected qualities, tracks and formats are easier to see
+- A solid focus ring for keyboard use
+- No text smaller than 11px
+- Follows the system's "Increase contrast" setting and Windows High Contrast
 
 ### Install
 
-1. Download **Manifesto-1.4.0.zip** below and unzip it.
+1. Download **Manifesto-1.4.1.zip** below and unzip it.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
 
-### Highlights
-
-- Detects HLS, DASH, HDS and Smooth Streaming manifests and subtitles
-- Reads each manifest: qualities, audio and subtitle tracks, duration, protection info
-- Ready-made commands for yt-dlp, N_m3u8DL-RE, FFmpeg, Streamlink and hlsdl, with cookies and headers
-- N_m3u8DL-RE: pick any mix of video, audio and subtitle tracks, and mux to MKV, MP4 or TS
-- Live command preview with a custom file name
+Updating from 1.4.0: unzip over the old folder (or into a new one and load that), then press the reload button on the extension card.
 
 Full guide: see the [README](https://github.com/bingox-dev/Manifesto#readme).

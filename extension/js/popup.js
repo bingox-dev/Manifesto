@@ -292,7 +292,8 @@ function tag(text, className = '', iconName) {
 
 function buildRow(e) {
   const open = expanded === e.requestId;
-  const row = el('div', `row${open ? ' open' : ''}`);
+  const prot = protection(e.info);
+  const row = el('div', `row${open ? ' open' : ''}${prot?.level === 'drm' ? ' drm' : ''}`);
   row.dataset.id = e.requestId;
   row.setAttribute('role', 'listitem');
 
@@ -307,7 +308,6 @@ function buildRow(e) {
   meta.append(el('span', '', metaText(e)));
   const variants = e.info?.variants?.length || 0;
   if (variants > 1) meta.append(tag(t('variantsTag', [String(variants)]), '', 'layers'));
-  const prot = protection(e.info);
   if (prot?.level === 'drm') {
     const drmTag = tag(t('drmTag'), 'tag-drm', 'lock');
     drmTag.title = protectionSummary(prot);

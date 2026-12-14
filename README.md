@@ -151,7 +151,7 @@ Open them with the sliders icon in the popup:
 cd test
 npm install
 node --test core.test.mjs   # 30 unit tests
-node e2e.mjs ../screenshots # 89 checks in a real Chrome
+node e2e.mjs ../screenshots # 103 checks in a real Chrome
 ```
 
 ## License
