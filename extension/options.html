@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manifesto options</title>
+    <link rel="icon" href="icons/on-32.png" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/options.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <img src="icons/on-48.png" width="36" height="36" alt="" />
+        <div>
+          <h1 data-i18n="optionsTitle"></h1>
+          <p class="muted" id="version"></p>
+        </div>
+        <span class="saved" id="saved" role="status" aria-live="polite"></span>
+      </header>
+
+      <!-- Detection -->
+      <section>
+        <h2 data-i18n="secDetection"></h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="disablePref" data-key="disablePref" /><span data-i18n="disablePref"></span></label>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="manifestPref" data-key="manifestPref" /><span data-i18n="manifestPref"></span></label>
+          <p class="help" data-i18n="manifestTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="subtitlePref" data-key="subtitlePref" /><span data-i18n="subtitlePref"></span></label>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="filePref" data-key="filePref" /><span data-i18n="filePref"></span></label>
+          <p class="help" data-i18n="fileTip"></p>
+        </div>
+        <div class="opt">
+          <div class="inline">
+            <label class="check"><input type="checkbox" id="fileSizePref" data-key="fileSizePref" /><span data-i18n="fileSizePref"></span></label>
+            <input type="number" id="fileSizeAmount" data-key="fileSizeAmount" min="1" step="1" class="num" data-i18n-aria="fileSizePref" />
+            <span class="muted" data-i18n="fileSizeUnit"></span>
+          </div>
+          <p class="help" data-i18n="fileSizeTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="customExtPref" data-key="customExtPref" /><span data-i18n="customExtPref"></span></label>
+          <textarea id="customExtEntries" data-key="customExtEntries" rows="3" placeholder="jpg&#10;png" data-i18n-aria="customExtPref"></textarea>
+          <p class="help" data-i18n="customExtTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="customCtPref" data-key="customCtPref" /><span data-i18n="customCtPref"></span></label>
+          <textarea id="customCtEntries" data-key="customCtEntries" rows="3" placeholder="image/jpeg&#10;text/html" data-i18n-aria="customCtPref"></textarea>
+          <p class="help" data-i18n="customCtTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="blacklistPref" data-key="blacklistPref" /><span data-i18n="blacklistPref"></span></label>
+          <textarea id="blacklistEntries" data-key="blacklistEntries" rows="3" placeholder="twitter&#10;facebook&#10;HLS" data-i18n-aria="blacklistPref"></textarea>
+          <p class="help" data-i18n="blacklistTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="parsePref" data-key="parsePref" /><span data-i18n="parsePref"></span></label>
+          <p class="help" data-i18n="parseTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="groupPref" data-key="groupPref" /><span data-i18n="groupPref"></span></label>
+          <p class="help" data-i18n="groupTip"></p>
+        </div>
+      </section>
+
+      <!-- Copying -->
+      <section>
+        <h2 data-i18n="secCopying"></h2>
+        <div class="opt">
+          <div class="inline">
+            <label for="copyMethod" data-i18n="copyMethod"></label>
+            <select id="copyMethod" data-key="copyMethod"></select>
+          </div>
+          <p class="help" data-i18n="copyMethodTip"></p>
+        </div>
+        <div class="opt">
+          <div class="inline">
+            <label for="nm3u8MuxPref" data-i18n="nm3u8MuxPref"></label>
+            <select id="nm3u8MuxPref" data-key="nm3u8MuxPref">
+              <option value="" data-i18n="muxOff"></option>
+              <option value="mkv">MKV</option>
+              <option value="mp4">MP4</option>
+              <option value="ts">TS</option>
+            </select>
+            <select id="nm3u8MuxerPref" data-key="nm3u8MuxerPref" data-i18n-aria="muxerLabel">
+              <option value="ffmpeg">ffmpeg</option>
+              <option value="mkvmerge">mkvmerge</option>
+            </select>
+          </div>
+          <p class="help" data-i18n="nm3u8MuxTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="headersPref" data-key="headersPref" /><span data-i18n="headersPref"></span></label>
+          <p class="help" data-i18n="headersTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="customCommandPref" data-key="customCommandPref" /><span data-i18n="customCommandPref"></span></label>
+          <input type="text" id="customCommand" class="wide mono" placeholder="--verbose" data-i18n-aria="customCommandPref" />
+          <p class="help" id="customCommandHelp"></p>
+        </div>
+        <div class="opt">
+          <span class="label" data-i18n="userCommand"></span>
+          <input type="text" id="userCommand1" data-key="userCommand1" class="wide mono" placeholder="usercmd.py %url%" data-i18n-aria="method_user1" />
+          <input type="text" id="userCommand2" data-key="userCommand2" class="wide mono" placeholder="usercmd.py %url%" data-i18n-aria="method_user2" />
+          <input type="text" id="userCommand3" data-key="userCommand3" class="wide mono" placeholder="usercmd.py %url%" data-i18n-aria="method_user3" />
+          <p class="help mono-help" data-i18n="userCommandTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="regexCommandPref" data-key="regexCommandPref" /><span data-i18n="regexCommandPref"></span></label>
+          <div class="inline regex">
+            <span class="muted">/</span>
+            <input type="text" id="regexCommand" data-key="regexCommand" data-raw class="mono" data-i18n-placeholder="regexPattern" data-i18n-aria="regexPattern" />
+            <span class="muted">/g</span>
+            <span class="arrow muted">&rarr;</span>
+            <input type="text" id="regexReplace" data-key="regexReplace" data-raw class="mono" data-i18n-placeholder="regexReplacement" data-i18n-aria="regexReplacement" />
+          </div>
+          <p class="warning" id="regexWarning" data-i18n="regexWarning" hidden></p>
+          <p class="help" data-i18n="regexCommandTip"></p>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="proxyPref" data-key="proxyPref" /><span data-i18n="proxyPref"></span></label>
+          <input type="text" id="proxyCommand" data-key="proxyCommand" class="wide mono" placeholder="http://127.0.0.1:1337" data-i18n-aria="proxyPref" />
+        </div>
+      </section>
+
+      <!-- Output files -->
+      <section>
+        <h2 data-i18n="secOutput"></h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="filenamePref" data-key="filenamePref" /><span data-i18n="filenamePref"></span></label>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="timestampPref" data-key="timestampPref" /><span data-i18n="timestampPref"></span></label>
+        </div>
+        <div class="opt">
+          <div class="inline">
+            <label for="fileExtension" data-i18n="fileExtension"></label>
+            <select id="fileExtension" data-key="fileExtension">
+              <option value="ts">ts</option>
+              <option value="mp4">mp4</option>
+              <option value="mkv">mkv</option>
+            </select>
+          </div>
+        </div>
+        <div class="opt">
+          <div class="inline">
+            <label for="streamlinkOutput" data-i18n="streamlinkOutput"></label>
+            <select id="streamlinkOutput" data-key="streamlinkOutput">
+              <option value="file" data-i18n="streamlinkFile"></option>
+              <option value="player" data-i18n="streamlinkPlayer"></option>
+            </select>
+          </div>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="downloaderPref" data-key="downloaderPref" /><span data-i18n="downloaderPref"></span></label>
+          <input type="text" id="downloaderCommand" data-key="downloaderCommand" class="wide mono" placeholder="aria2c" data-i18n-aria="downloaderPref" />
+        </div>
+        <div class="opt">
+          <div class="inline">
+            <label class="check"><input type="checkbox" id="multithreadPref" data-key="multithreadPref" /><span data-i18n="multithreadPref"></span></label>
+            <input type="number" id="multithreadAmount" data-key="multithreadAmount" min="2" step="1" class="num" data-i18n-aria="multithreadPref" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Downloads -->
+      <section>
+        <h2 data-i18n="secDownloads"></h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="downloadDirectPref" data-key="downloadDirectPref" /><span data-i18n="downloadDirectPref"></span></label>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="autoDownloadPref" data-key="autoDownloadPref" /><span data-i18n="autoDownloadPref"></span></label>
+          <p class="help" data-i18n="autoDownloadTip"></p>
+        </div>
+      </section>
+
+      <!-- List & history -->
+      <section>
+        <h2 data-i18n="secList"></h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="titlePref" data-key="titlePref" /><span data-i18n="titlePref"></span></label>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="noRestorePref" data-key="noRestorePref" /><span data-i18n="noRestorePref"></span></label>
+        </div>
+        <div class="opt">
+          <div class="inline">
+            <label class="check"><input type="checkbox" id="recentPref" data-key="recentPref" /><span data-i18n="recentPref"></span></label>
+            <input type="number" id="recentAmount" data-key="recentAmount" min="1" step="1" class="num" data-i18n-aria="recentTip" />
+          </div>
+          <p class="help" data-i18n="recentTip"></p>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section>
+        <h2 data-i18n="secNotifications"></h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="notifDetectPref" data-key="notifDetectPref" /><span data-i18n="notifDetectPref"></span></label>
+        </div>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="notifPref" data-key="notifPref" /><span data-i18n="notifPref"></span></label>
+        </div>
+      </section>
+
+      <!-- Data -->
+      <section>
+        <h2 data-i18n="secData"></h2>
+        <div class="opt row-split">
+          <span class="label" data-i18n="exportSettings"></span>
+          <div class="buttons">
+            <button type="button" class="btn" id="exportButton" data-i18n="exportButton"></button>
+            <button type="button" class="btn" id="importButton" data-i18n="importButton"></button>
+          </div>
+        </div>
+        <div class="opt row-split">
+          <span class="label" data-i18n="shortcutsLabel"></span>
+          <div class="buttons">
+            <button type="button" class="btn" id="shortcutsButton" data-i18n="shortcutsButton"></button>
+          </div>
+        </div>
+        <div class="opt row-split">
+          <div>
+            <span class="label" data-i18n="resetLabel"></span>
+            <p class="help" data-i18n="resetTip"></p>
+          </div>
+          <div class="buttons">
+            <button type="button" class="btn btn-danger" id="resetButton" data-i18n="resetButton"></button>
+          </div>
+        </div>
+        <p class="data-status" id="dataStatus" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <script type="module" src="js/options.js"></script>
+  </body>
+</html>

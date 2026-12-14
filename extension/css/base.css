@@ -1,0 +1,281 @@
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f7f9fc;
+  --surface-2: #eef2f7;
+  --border: #e6eaf0;
+  --border-strong: #d6dde7;
+  --text: #18202e;
+  --muted: #5b6577;
+  --faint: #737d8e;
+  --accent: #2f66d8;
+  --accent-hover: #2757bd;
+  --accent-text: #ffffff;
+  --accent-soft: #e8effc;
+  --accent-softer: #f5f8fe;
+  --accent-line: #cbd9f5;
+  --accent-ink: #1f4aa3;
+  --row-hover: #f6f8fb;
+  --danger: #b3261e;
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+
+  --cat-stream-bg: var(--accent-soft);
+  --cat-stream-fg: var(--accent-ink);
+  --cat-subtitles-bg: #f1edfb;
+  --cat-subtitles-fg: #583fa4;
+  --cat-files-bg: #fbf0e1;
+  --cat-files-fg: #84520d;
+  --cat-custom-bg: #e9f4ec;
+  --cat-custom-fg: #2f6236;
+
+  --warn-bg: #fdf3e2;
+  --warn-fg: #6f450b;
+  --tag-drm-bg: #fcefd9;
+  --tag-drm-fg: #774a0b;
+
+  --radius: 9px;
+  --mono: 'Cascadia Mono', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
+  font: 13px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Chrome gives extension pages "body { font-size: 75% }"; take the root font instead */
+body {
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-weight: 500;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+input[type='text'],
+input[type='number'],
+select,
+textarea {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+input[type='text']:focus,
+input[type='number']:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+  outline: none;
+}
+
+textarea {
+  height: auto;
+  min-height: 64px;
+  padding: 7px 10px;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.5;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check input {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* on/off switch: <button role="switch" aria-checked> */
+.switch {
+  position: relative;
+  width: 36px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #cdd5e0;
+  transition: background-color 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.25);
+  transition: left 0.15s;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.switch[aria-checked='true']::after {
+  left: 17px;
+}
+
+.badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 46px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.cat-stream {
+  background: var(--cat-stream-bg);
+  color: var(--cat-stream-fg);
+}
+.cat-subtitles {
+  background: var(--cat-subtitles-bg);
+  color: var(--cat-subtitles-fg);
+}
+.cat-files {
+  background: var(--cat-files-bg);
+  color: var(--cat-files-fg);
+}
+.cat-custom {
+  background: var(--cat-custom-bg);
+  color: var(--cat-custom-fg);
+}

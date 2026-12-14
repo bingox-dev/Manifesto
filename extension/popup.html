@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manifesto</title>
+    <link rel="icon" href="icons/on-32.png" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/popup.css" />
+  </head>
+  <body data-view="popup">
+    <main class="app" id="app">
+      <header class="top">
+        <div class="logo"><i data-icon="logo" data-size="17" data-stroke="2"></i></div>
+        <div class="brand">
+          <div class="brand-name" data-i18n="extName"></div>
+          <div class="state" id="stateText"></div>
+        </div>
+        <button type="button" class="switch" id="disablePref" role="switch" aria-checked="true" data-i18n-aria="detectionSwitch" data-i18n-title="detectionSwitch"></button>
+        <button type="button" class="icon-btn lg" id="openOptions" data-i18n-aria="openOptions" data-i18n-title="openOptions"><i data-icon="sliders" data-size="16"></i></button>
+      </header>
+
+      <div class="views" role="radiogroup" data-i18n-aria="viewsLabel">
+        <label class="seg"><input type="radio" name="tab" id="tabThis" /><span data-i18n="tabThis"></span><b class="count" id="countThis"></b></label>
+        <label class="seg"><input type="radio" name="tab" id="tabAll" /><span data-i18n="tabAll"></span><b class="count" id="countAll"></b></label>
+        <label class="seg" id="segPrevious"><input type="radio" name="tab" id="tabPrevious" /><span data-i18n="tabPrevious"></span><b class="count" id="countPrevious"></b></label>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter">
+          <i data-icon="search" data-size="14" data-stroke="2"></i>
+          <input type="text" id="filterInput" data-i18n-placeholder="filterInput" data-i18n-aria="filterInput" autocomplete="off" spellcheck="false" />
+          <button type="button" class="icon-btn" id="clearFilterInput" data-i18n-title="clearFilter" data-i18n-aria="clearFilter" hidden><i data-icon="close" data-size="12" data-stroke="2"></i></button>
+        </div>
+        <div class="chips" role="group" data-i18n-aria="typeFilterLabel">
+          <button type="button" class="chip" data-type="all" data-i18n="catAll"></button>
+          <button type="button" class="chip" data-type="stream" data-i18n="catStream"></button>
+          <button type="button" class="chip" data-type="subtitles" data-i18n="catSubtitles"></button>
+          <button type="button" class="chip" data-type="files" data-i18n="catFiles"></button>
+        </div>
+      </div>
+
+      <div class="list" id="urlList">
+        <div id="popupUrlList" role="list"></div>
+        <div class="empty" id="placeholder" hidden>
+          <div class="empty-icon"><i data-icon="logo" data-size="22"></i></div>
+          <div class="empty-title" id="emptyTitle"></div>
+          <div class="empty-body" id="emptyBody"></div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-ghost" id="clearList" data-i18n="clearList"></button>
+        <button type="button" class="btn" id="copyAll" data-i18n="copyAll"></button>
+      </footer>
+    </main>
+    <script type="module" src="js/popup.js"></script>
+  </body>
+</html>
