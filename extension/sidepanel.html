@@ -6,6 +6,7 @@
     <link rel="icon" href="icons/on-32.png" />
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/popup.css" />
+    <link rel="stylesheet" href="css/drm-ui.css" />
   </head>
   <body data-view="sidepanel">
     <main class="app" id="app">
@@ -15,7 +16,9 @@
           <div class="brand-name" data-i18n="extName"></div>
           <div class="state" id="stateText"></div>
         </div>
+        <button type="button" class="icon-btn lg theme-toggle" id="themeToggle" title="Switch theme" aria-label="Switch theme"></button>
         <button type="button" class="switch" id="disablePref" role="switch" aria-checked="true" data-i18n-aria="detectionSwitch" data-i18n-title="detectionSwitch"></button>
+        <button type="button" class="icon-btn lg" id="openDrm" title="DRM and keys" aria-label="DRM and keys"><i data-icon="lock" data-size="16"></i></button>
         <button type="button" class="icon-btn lg" id="openOptions" data-i18n-aria="openOptions" data-i18n-title="openOptions"><i data-icon="sliders" data-size="16"></i></button>
       </header>
 
@@ -39,6 +42,17 @@
         </div>
       </div>
 
+      <section class="drm-license-status" id="drmLicenseStatus" aria-label="License status">
+        <h2>License status</h2>
+        <div class="drm-progress">
+          <div class="drm-step pending" data-eme="EME_CREATE_MEDIA_KEYS"><span>MediaKeys</span></div>
+          <div class="drm-step pending" data-eme="EME_CREATE_SESSION"><span>Session</span></div>
+          <div class="drm-step pending" data-eme="EME_GENERATE_REQUEST"><span>Generated</span></div>
+          <div class="drm-step pending" data-eme="EME_LICENSE_REQUEST"><span>Challenge</span></div>
+          <div class="drm-step pending" data-eme="EME_LICENSE"><span>License</span></div>
+        </div>
+      </section>
+
       <div class="list" id="urlList">
         <div id="popupUrlList" role="list"></div>
         <div class="empty" id="placeholder" hidden>
@@ -55,5 +69,7 @@
       </footer>
     </main>
     <script type="module" src="js/popup.js"></script>
-  </body>
+    <script type="module" src="js/drm.js"></script>
+  <script type="module" src="js/ui/theme.js"></script>
+</body>
 </html>

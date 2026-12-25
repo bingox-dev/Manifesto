@@ -9,6 +9,8 @@ import { describe, pickStreams, protection, qualityOptions, streamChoices } from
 import { getAll, setValues, withDefaults } from './core/storage.js';
 import { t, applyI18n } from './ui/i18n.js';
 import { icon, mountIcons } from './ui/icons.js';
+import { isDrmRecord, recordsForStream } from './ui/drm-stream-details.js';
+import { normalizeType } from './keys-render.js';
 
 const VIEW = document.body.dataset.view; // 'popup' | 'sidepanel'
 const IS_WINDOWS = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
@@ -43,15 +45,18 @@ const ui = {
   copyAll: $('copyAll'),
   clearList: $('clearList'),
   openOptions: $('openOptions'),
+  openSidePanel: $('openSidePanel'),
   status: $('status'),
 };
 
 let settings = { ...DEFAULTS };
 const lists = { urlStorage: [], urlStorageRestore: [] };
+const drmRecords = new Map();
 let shown = []; // visible entries, in list order
 let hiddenCount = 0;
 let footText = '';
 let renderToken = 0;
+let activeWindowId = null;
 let statusTimer = 0;
 let filterSaveTimer = 0;
 let prefsSaveTimer = 0;
@@ -91,7 +96,16 @@ function streamsFor(e) {
 function commandFor(e, method = settings.copyMethod) {
   const { chosen } = qualityFor(e);
   const streams = method === 'nm3u8dl' ? streamsFor(e)?.picked : undefined;
-  return buildCommand(e, method, settings, ENV, { quality: chosen, name: prefsOf(e).name, streams });
+  const result = buildCommand(e, method, settings, ENV, { quality: chosen, name: prefsOf(e).name, streams });
+  const prot = protection(e.info);
+  if (result.method === 'nm3u8dl' && prot?.level === 'drm') {
+    const records = recordsForStream(drmRecords.values(), e, prot);
+    const keys = new Set(records.flatMap(record => record.keys)
+      .filter(key => /^[0-9a-f]{32}:[0-9a-f]{32}$/i.test(key))
+      .map(key => key.toLowerCase()));
+    for (const key of keys) result.text += ` --key ${key}`;
+  }
+  return result;
 }
 
 const methodName = (m) => SHORT[m] || t(`method_${m}`);
@@ -145,6 +159,8 @@ async function render() {
   const mode = viewMode();
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (token !== renderToken) return;
+  activeWindowId = active?.windowId;
+  if (ui.openSidePanel) ui.openSidePanel.disabled = !Number.isInteger(activeWindowId) || !chrome.sidePanel?.open;
 
   const all = lists.urlStorage || [];
   const sameWindowKind = all.filter((e) => !!e.tabData?.incognito === !!active?.incognito);
@@ -353,6 +369,8 @@ function buildPanel(e) {
   const prot = protection(info);
   if (prot?.level === 'drm') {
     panel.append(drmNotice(prot));
+    const details = streamDrmDetails(e, prot);
+    if (details) panel.append(details);
   } else if (prot?.level === 'key') {
     const n = el('div', 'notice plain');
     n.append(icon('lock', 15, 2), el('span', '', t('keyNote', [prot.method])));
@@ -633,6 +651,61 @@ function drmNotice(prot) {
   return n;
 }
 
+/** Displays only existing DRM records associated with this detected manifest. */
+function streamDrmDetails(stream, protection) {
+  const matches = recordsForStream(drmRecords.values(), stream, protection);
+  if (!matches.length) return null;
+
+  const details = el('section', 'drm-stream-details');
+  for (const { record, manifest, keys } of matches) {
+    const fields = el('div', 'drm-detail-fields');
+    fields.append(drmDetailRow('PSSH', detailInput(record.pssh_data), () => record.pssh_data));
+
+    if (keys.length) {
+      const select = el('select', 'drm-detail-value mono');
+      for (const key of keys) {
+        const option = el('option', '', key);
+        option.value = key;
+        select.append(option);
+      }
+      fields.append(drmDetailRow('Keys', select, () => keys.map(key => `--key ${key}`).join(' ')));
+    }
+
+    const manifestLabel = `${normalizeType(manifest.type)} · ${manifest.url}`;
+    fields.append(drmDetailRow('Manifest', detailInput(manifestLabel), () => manifest.url));
+    details.append(fields);
+  }
+  return details;
+}
+
+function detailInput(value) {
+  const input = el('input', 'drm-detail-value mono');
+  input.type = 'text';
+  input.readOnly = true;
+  input.value = value;
+  input.title = value;
+  return input;
+}
+
+function drmDetailRow(label, field, valueToCopy) {
+  const row = el('div', 'drm-detail-row');
+  field.setAttribute('aria-label', label);
+  const copyButton = el('button', 'icon-btn drm-detail-copy');
+  copyButton.type = 'button';
+  copyButton.title = `Copy ${label}`;
+  copyButton.setAttribute('aria-label', copyButton.title);
+  copyButton.append(icon('copy', 15));
+  copyButton.addEventListener('click', async () => {
+    try {
+      await writeClipboard(valueToCopy());
+      markDone(copyButton);
+    } catch {
+      setStatus(t('statusCopyFailed'), true);
+    }
+  });
+  row.append(el('span', 'drm-detail-label', label), field, copyButton);
+  return row;
+}
 function copyLabel(method) {
   return URL_METHODS.includes(method) ? t('copyUrl') : t('copyCommand');
 }
@@ -810,22 +883,33 @@ function bindEvents() {
   ui.copyAll.addEventListener('click', () => copy(shown));
   ui.clearList.addEventListener('click', () => remove(shown));
   ui.openOptions.addEventListener('click', () => chrome.runtime.openOptionsPage());
+  ui.openSidePanel?.addEventListener('click', () => {
+    if (!Number.isInteger(activeWindowId)) return;
+    chrome.sidePanel.open({ windowId: activeWindowId })
+      .then(() => window.close())
+      .catch(() => setStatus('Unable to open the side panel', true));
+  });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     let changedSettings = false;
     let changedLists = false;
+    let changedDrmRecords = false;
     for (const [key, { newValue }] of Object.entries(changes)) {
       if (key === 'urlStorage' || key === 'urlStorageRestore') {
         lists[key] = newValue || [];
         changedLists = true;
+      } else if (isDrmRecord(newValue) || drmRecords.has(key)) {
+        if (isDrmRecord(newValue)) drmRecords.set(key, newValue);
+        else drmRecords.delete(key);
+        changedDrmRecords = true;
       } else if (key in DEFAULTS) {
         settings[key] = newValue === undefined ? DEFAULTS[key] : newValue;
         changedSettings = true;
       }
     }
     if (changedSettings) reflectSettings();
-    if (changedSettings || changedLists) render();
+    if (changedSettings || changedLists || changedDrmRecords) render();
   });
 
   if (VIEW === 'sidepanel') {
@@ -849,9 +933,14 @@ function bindEvents() {
   lists.urlStorage = stored.urlStorage || [];
   lists.urlStorageRestore = stored.urlStorageRestore || [];
   rowPrefs = session.rowPrefs || {};
+  for (const [key, value] of Object.entries(stored)) {
+    if (isDrmRecord(value)) drmRecords.set(key, value);
+  }
 
   reflectSettings();
   bindEvents();
   await render();
   document.body.classList.add('ready');
 })();
+
+document.getElementById('openDrm').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('options.html#drmSettings') }));

@@ -2,6 +2,7 @@
 // drives the badge, notifications and automatic downloads.
 
 import { DEFAULTS } from './core/defaults.js';
+import { isDrmRecord } from './core/drm-records.js';
 import {
   classify,
   shouldIgnore,
@@ -450,7 +451,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         await inspect(entry);
       }
     } else if (msg?.type === 'reset') {
-      await chrome.storage.local.clear();
+      const stored = await chrome.storage.local.get(null);
+      const resetKeys = Object.keys(stored).filter(key => !isDrmRecord(stored[key]));
+      if (resetKeys.length) await chrome.storage.local.remove(resetKeys);
       current = [];
       previous = [];
       settings = { ...DEFAULTS };
@@ -476,3 +479,5 @@ chrome.commands.onCommand.addListener((command, tab) => {
     chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
   }
 });
+
+import './drm-background.js';

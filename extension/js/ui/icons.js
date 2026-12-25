@@ -1,6 +1,13 @@
 // Inline stroke icons on a 24px grid. Elements are [tag, attributes].
 
 const SHAPES = {
+  trash: [['path', { d: 'M4 7h16M9.5 11v6M14.5 11v6M6 7l1 13h10l1-13M9 7V4h6v3' }]],
+  sidebar: [
+    ['rect', { x: 3.5, y: 5, width: 17, height: 14, rx: 2 }],
+    ['path', { d: 'M15 5v14M17.5 9h.5M17.5 12h.5' }],
+  ],
+  moon: [['path', { d: 'M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z' }]],
+  sun: [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19' }]],
   logo: [
     ['path', { d: 'M4 6h10' }],
     ['path', { d: 'M4 12h10' }],

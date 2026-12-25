@@ -6,6 +6,7 @@
     <link rel="icon" href="icons/on-32.png" />
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/options.css" />
+    <link rel="stylesheet" href="css/drm-ui.css" />
   </head>
   <body>
     <main class="page">
@@ -16,7 +17,70 @@
           <p class="muted" id="version"></p>
         </div>
         <span class="saved" id="saved" role="status" aria-live="polite"></span>
+        <button type="button" class="icon-btn theme-toggle" id="themeToggle" title="Switch theme" aria-label="Switch theme"></button>
       </header>
+
+      <!-- DRM device and license interception -->
+      <section id="drmSettings">
+        <h2>Widevine DRM</h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="drmEnabled" /><span>Enable Widevine license interception</span></label>
+          <p class="help">Loads a local Widevine device or Remote CDM to process EME license requests and display content keys. Enable this only for content you are authorized to access.</p>
+          <p class="drm-ready" id="drmReady"></p>
+        </div>
+        <div class="opt">
+          <span class="label">Local Widevine device (.wvd)</span>
+          <div class="inline"><button type="button" class="btn btn-primary" id="drmImportWvd">Load WVD file</button><button type="button" class="btn btn-danger" id="drmRemoveWvd">Remove selected</button></div>
+          <select id="drmWvdSelect" class="wide" aria-label="Local Widevine device"></select>
+          <input type="file" id="drmWvdFile" accept=".wvd" hidden />
+        </div>
+        <div class="opt">
+          <span class="label">Remote CDM (JSON)</span>
+          <div class="inline"><button type="button" class="btn" id="drmImportRemote">Load Remote CDM</button><button type="button" class="btn btn-danger" id="drmRemoveRemote">Remove selected</button></div>
+          <select id="drmRemoteSelect" class="wide" aria-label="Remote CDM"></select>
+          <input type="file" id="drmRemoteFile" accept=".json,application/json" hidden />
+        </div>
+
+        <p class="data-status" id="drmStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="drmCaptureSettings">
+        <h2>Capture settings</h2>
+        <div class="opt row-split">
+          <span class="label" id="captureModeLabel">Capture mode</span>
+          <div class="drm-choice" role="radiogroup" aria-labelledby="captureModeLabel">
+            <input type="radio" name="proxy_mode" id="proxy_event" value="event" /><label for="proxy_event">Event</label>
+            <input type="radio" name="proxy_mode" id="proxy_property" value="property" /><label for="proxy_property">Property</label>
+          </div>
+        </div>
+        <div class="opt row-split">
+          <span class="label" id="certificateLabel">Service certificate</span>
+          <div class="drm-choice" role="radiogroup" aria-labelledby="certificateLabel">
+            <input type="radio" name="server_cert" id="cert_never" value="never" /><label for="cert_never">Never</label>
+            <input type="radio" name="server_cert" id="cert_when" value="when" /><label for="cert_when">When used</label>
+          </div>
+        </div>
+      </section>
+
+      <section id="drmBank">
+        <h2 class="drm-bank-heading"><span>Key bank &amp; history</span><span id="bankCount" class="bank-count" aria-live="polite">0 saved</span></h2>
+        <div class="bank-toolbar">
+          <input type="search" class="bank-search" id="bankSearch" placeholder="Search saved entries" aria-label="Search saved entries" autocomplete="off" />
+          <button type="button" class="btn" id="bankExport" disabled>Export backup</button>
+        </div>
+        <div class="bank-filters">
+          <div class="bank-types" id="bankTypeFilter" role="group" aria-label="Manifest type">
+            <button type="button" class="btn bank-type" data-type="all" aria-pressed="true">All</button>
+            <button type="button" class="btn bank-type" data-type="DASH" aria-pressed="false">DASH</button>
+            <button type="button" class="btn bank-type" data-type="HLS" aria-pressed="false">HLS</button>
+            <button type="button" class="btn bank-type" data-type="MSS" aria-pressed="false">MSS</button>
+            <button type="button" class="btn bank-type" data-type="OTHER" aria-pressed="false">Other</button>
+          </div>
+          <button type="button" class="btn btn-danger" id="bankClear" disabled>Clear all</button>
+        </div>
+        <div id="key-container"><div class="bank-empty">No keys saved yet</div></div>
+        <p class="bank-hint" id="bankHint" role="status">Saved on this device. Export a backup to keep a separate copy.</p>
+      </section>
 
       <!-- Detection -->
       <section>
@@ -238,5 +302,8 @@
       </section>
     </main>
     <script type="module" src="js/options.js"></script>
-  </body>
+    <script type="module" src="js/options-drm.js"></script>
+    <script type="module" src="js/drm-history.js"></script>
+  <script type="module" src="js/ui/theme.js"></script>
+</body>
 </html>
