@@ -58,6 +58,9 @@
 - This tab, Session and History views, with search and type filters
 - Badge counter for new detections
 - Settings export and import (JSON), compatible with The Stream Detector
+- Synchronized light and dark themes, compact controls, and a dedicated side panel button
+- Unified Options page with DRM settings and a searchable saved library
+- Live license status and stream-associated details
 
 ## Install
 
@@ -139,11 +142,11 @@ Open them with the sliders icon in the popup:
 
 ## Notes
 
-- **Privacy:** nothing is sent anywhere. The only extra request is a second read of each manifest from its own server.
-- **Cookies** are stored locally so commands still work after the tab is closed. **Clear list** or **Reset** removes them.
+- **Privacy:** settings and detected streams are stored in the browser. Manifest reads contact the source server. If you configure a Remote CDM, license-related requests can be sent to that selected service.
+- **Cookies** are stored locally so commands still work after the tab is closed. **Clear list** or **Reset** removes them. Saved library records are retained when resetting general settings.
 - **Not detected:** manifests fetched by a site's own service worker, and playlists built in JavaScript and played from `blob:` URLs.
 
-<sub>Manifesto shows whether a stream is DRM-protected; it does not decrypt protected content.</sub>
+<sub>Use DRM-related features only with content you are authorized to access. Saved library records are kept locally and can be exported or explicitly deleted.</sub>
 
 ## Development
 

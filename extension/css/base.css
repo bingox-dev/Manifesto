@@ -330,3 +330,50 @@ textarea:disabled {
     border: 1px solid CanvasText;
   }
 }
+
+/* Balanced charcoal theme, with brighter accents and readable secondary text. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #292f39;
+  --surface: #303743;
+  --surface-2: #383f4c;
+  --border: #485363;
+  --border-strong: #687587;
+  --text: #f0f3f8;
+  --muted: #c0c9d7;
+  --faint: #a7b4c6;
+  --control: #7d8a9b;
+  --control-hover: #a4b1c1;
+  --accent: #85adfa;
+  --accent-hover: #a1c0ff;
+  --accent-text: #182238;
+  --accent-soft: #354a70;
+  --accent-softer: #2e394d;
+  --accent-line: #526d98;
+  --accent-ink: #c1d6ff;
+  --row-hover: #353e4b;
+  --danger: #ffaaa6;
+  --cat-subtitles-bg: #473e61;
+  --cat-subtitles-fg: #e2d2ff;
+  --cat-files-bg: #504332;
+  --cat-files-fg: #f9d9a7;
+  --cat-custom-bg: #344e40;
+  --cat-custom-fg: #c3e8ce;
+  --warn-bg: #4a3f2d;
+  --warn-fg: #f8d6a0;
+  --drm-row: #3c3038;
+  --drm-row-hover: #483740;
+  --drm-panel: #352d36;
+  --drm-soft: #4d343e;
+  --drm-line: #8b5965;
+  --drm-ink: #ffc2c0;
+}
+
+:root[data-theme='dark'] .icon-btn.theme-toggle {
+  color: var(--accent-ink);
+  background: var(--surface-2);
+}
+
+:root[data-theme='dark'] .switch[aria-checked='true']::after {
+  background: var(--accent-text);
+}

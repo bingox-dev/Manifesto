@@ -1,20 +1,30 @@
-Readability update.
+Manifesto 2.0.0 introduces a unified interface, dark mode, improved stream-specific information, and a persistent saved library.
 
 ### Changes
 
-- DRM-protected streams are now marked in soft red: the row, its panel and the DRM tag
-- Higher contrast for secondary text, and clear edges on buttons, chips and fields
-- Selected qualities, tracks and formats are easier to see
-- A solid focus ring for keyboard use
-- No text smaller than 11px
-- Follows the system's "Increase contrast" setting and Windows High Contrast
+- Dark and light themes with a persistent preference across the popup, side panel, and Options.
+- Dedicated side panel button and more compact track, quality, and format controls.
+- Live license status in the popup and side panel, with DRM settings and history integrated directly into Options.
+- Stream-associated details and matching saved entries integrated with the supported command preview.
+- Searchable saved library with manifest-type filters, JSON backup export, and confirmed deletion controls.
+- Saved records are preserved when resetting general settings.
+- Removed redundant UI pages, iframe layout files, and duplicate icons.
 
-### Install
+### Permissions
 
-1. Download **Manifesto-1.4.1.zip** below and unzip it.
-2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
-3. Click **Load unpacked** and select the unzipped folder.
+- This release adds `activeTab` and `unlimitedStorage` permissions.
 
-Updating from 1.4.0: unzip over the old folder (or into a new one and load that), then press the reload button on the extension card.
+### Verification
 
-Full guide: see the [README](https://github.com/bingox-dev/Manifesto#readme).
+- All 30 core unit tests and the full Chrome end-to-end suite passed.
+- Resource dependency and JavaScript syntax checks passed.
+- Live DRM playback was not verified in this release test run.
+
+### Install or update
+
+1. Download **Manifesto-2.0.0.zip** below and unzip it.
+2. Open `chrome://extensions` (or `edge://extensions`) and enable Developer mode.
+3. Choose **Load unpacked** for a new installation.
+4. For existing installations, back up the saved library, update the existing extension directory, and click Reload on the extension card.
+
+Full guide: [README](https://github.com/bingox-dev/Manifesto#readme).
