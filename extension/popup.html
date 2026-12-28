@@ -2,32 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Manifesto</title>
     <link rel="icon" href="icons/on-32.png" />
     <link rel="stylesheet" href="css/base.css" />
-    <link rel="stylesheet" href="css/popup.css" />
     <link rel="stylesheet" href="css/drm-ui.css" />
+    <link rel="stylesheet" href="css/popup.css" />
   </head>
   <body data-view="popup">
     <main class="app" id="app">
       <header class="top">
-        <div class="logo"><i data-icon="logo" data-size="17" data-stroke="2"></i></div>
+        <div class="logo"><i data-icon="mark" data-size="24"></i></div>
         <div class="brand">
           <div class="brand-name" data-i18n="extName"></div>
-          <div class="state" id="stateText"></div>
+          <span class="sr-only" id="stateText" role="status"></span>
         </div>
+        <button type="button" class="switch" id="disablePref" role="switch" aria-checked="true" aria-describedby="stateText" data-i18n-aria="detectionSwitch" data-i18n-title="detectionSwitch"></button>
         <button type="button" class="icon-btn lg theme-toggle" id="themeToggle" title="Switch theme" aria-label="Switch theme"></button>
-        <button type="button" class="switch" id="disablePref" role="switch" aria-checked="true" data-i18n-aria="detectionSwitch" data-i18n-title="detectionSwitch"></button>
-        <button type="button" class="icon-btn lg" id="openDrm" title="DRM and keys" aria-label="DRM and keys"><i data-icon="lock" data-size="16"></i></button><button type="button" class="icon-btn lg" id="openSidePanel" title="Open side panel" aria-label="Open side panel" disabled><i data-icon="sidebar" data-size="16"></i></button><button type="button" class="icon-btn lg" id="openOptions" data-i18n-aria="openOptions" data-i18n-title="openOptions"><i data-icon="sliders" data-size="16"></i></button>
+        <button type="button" class="icon-btn lg" id="openSidePanel" title="Open side panel" aria-label="Open side panel" disabled><i data-icon="pane" data-size="18"></i></button>
+        <button type="button" class="icon-btn lg" id="openOptions" data-i18n-aria="openOptions" data-i18n-title="openOptions"><i data-icon="gear" data-size="19"></i></button>
       </header>
 
-      <div class="views" role="radiogroup" data-i18n-aria="viewsLabel">
-        <label class="seg"><input type="radio" name="tab" id="tabThis" /><span data-i18n="tabThis"></span><b class="count" id="countThis"></b></label>
-        <label class="seg"><input type="radio" name="tab" id="tabAll" /><span data-i18n="tabAll"></span><b class="count" id="countAll"></b></label>
-        <label class="seg" id="segPrevious"><input type="radio" name="tab" id="tabPrevious" /><span data-i18n="tabPrevious"></span><b class="count" id="countPrevious"></b></label>
+      <div class="navigation">
+        <div class="views" role="radiogroup" data-i18n-aria="viewsLabel">
+          <label class="seg"><input type="radio" name="tab" id="tabThis" /><span data-i18n="tabThis"></span><b class="count" id="countThis"></b></label>
+          <label class="seg"><input type="radio" name="tab" id="tabAll" /><span data-i18n="tabAll"></span><b class="count" id="countAll"></b></label>
+          <label class="seg" id="segPrevious"><input type="radio" name="tab" id="tabPrevious" /><span data-i18n="tabPrevious"></span><b class="count" id="countPrevious"></b></label>
+        </div>
+        <button type="button" class="icon-btn nav-action" id="searchToggle" aria-label="Search streams" title="Search streams" aria-controls="searchTools" aria-expanded="false"><i data-icon="magnify" data-size="18"></i></button>
+        <button type="button" class="icon-btn nav-action" id="filterToggle" aria-label="Filter stream types" title="Filter stream types" aria-controls="searchTools" aria-expanded="false"><i data-icon="filters" data-size="17"></i></button>
       </div>
 
-      <div class="toolbar">
+      <div class="toolbar" id="searchTools" hidden>
         <div class="filter">
           <i data-icon="search" data-size="14" data-stroke="2"></i>
           <input type="text" id="filterInput" data-i18n-placeholder="filterInput" data-i18n-aria="filterInput" autocomplete="off" spellcheck="false" />
@@ -41,18 +47,32 @@
         </div>
       </div>
 
-      <section class="drm-license-status" id="drmLicenseStatus" aria-label="License status">
-        <h2>License status</h2>
-        <div class="drm-progress">
-          <div class="drm-step pending" data-eme="EME_CREATE_MEDIA_KEYS"><span>MediaKeys</span></div>
-          <div class="drm-step pending" data-eme="EME_CREATE_SESSION"><span>Session</span></div>
-          <div class="drm-step pending" data-eme="EME_GENERATE_REQUEST"><span>Generated</span></div>
-          <div class="drm-step pending" data-eme="EME_LICENSE_REQUEST"><span>Challenge</span></div>
-          <div class="drm-step pending" data-eme="EME_LICENSE"><span>License</span></div>
-        </div>
-      </section>
-
       <div class="list" id="urlList">
+        <section class="drm-license-status" id="drmLicenseStatus" aria-label="License status">
+          <div class="license-heading">
+            <button type="button" class="icon-btn" id="openDrm" title="DRM and keys" aria-label="DRM and keys"><i data-icon="lock" data-size="18"></i></button>
+            <div class="license-device-controls">
+              <select class="drm-device-quick" id="drmDeviceQuick" aria-label="Active DRM device" title="Select active DRM device" disabled>
+                <option>Loading devices…</option>
+              </select>
+              <button type="button" class="drm-device-load" id="drmDeviceLoad" title="Load WVD or PRD from your computer" aria-label="Load WVD or PRD from your computer">+ Load</button>
+              <input type="file" id="drmDeviceFile" accept=".wvd,.prd" hidden />
+            </div>
+            <button type="button" class="license-toggle" id="licenseToggle" aria-controls="licenseProgress" aria-expanded="false">
+              <span class="license-engine" id="drmEngine">Off</span>
+              <span>License</span><i data-icon="chevron" data-size="14"></i>
+            </button>
+          </div>
+          <p class="drm-device-notice" id="drmDeviceNotice" role="status" hidden></p>
+          <div class="drm-progress" id="licenseProgress" hidden>
+            <div class="drm-step pending" data-eme="EME_CREATE_MEDIA_KEYS"><span>MediaKeys</span></div>
+            <div class="drm-step pending" data-eme="EME_CREATE_SESSION"><span>Session</span></div>
+            <div class="drm-step pending" data-eme="EME_GENERATE_REQUEST"><span>Generated</span></div>
+            <div class="drm-step pending" data-eme="EME_LICENSE_REQUEST"><span>Challenge</span></div>
+            <div class="drm-step pending" data-eme="EME_LICENSE"><span>License</span></div>
+          </div>
+          <p class="license-diagnostic" id="drmDiagnostic" role="status" hidden></p>
+        </section>
         <div id="popupUrlList" role="list"></div>
         <div class="empty" id="placeholder" hidden>
           <div class="empty-icon"><i data-icon="logo" data-size="22"></i></div>
@@ -62,6 +82,7 @@
       </div>
 
       <footer class="footer">
+        <button type="button" class="btn kodi-export" id="kodiPlaylist" title="Export visible streams as a Kodi playlist" aria-label="Export visible streams as a Kodi playlist" disabled><img class="kodi-symbol" src="icons/kodi-symbol.png" alt="" width="22" height="22" />Kodi</button>
         <span class="status" id="status" role="status" aria-live="polite"></span>
         <button type="button" class="btn btn-ghost" id="clearList" data-i18n="clearList"></button>
         <button type="button" class="btn" id="copyAll" data-i18n="copyAll"></button>
@@ -69,6 +90,7 @@
     </main>
     <script type="module" src="js/popup.js"></script>
     <script type="module" src="js/drm.js"></script>
-  <script type="module" src="js/ui/theme.js"></script>
-</body>
+    <script type="module" src="js/drm-device-quick.js"></script>
+    <script type="module" src="js/ui/theme.js"></script>
+  </body>
 </html>

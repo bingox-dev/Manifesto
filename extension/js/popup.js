@@ -5,12 +5,13 @@
 import { COPY_METHODS, DEFAULTS } from './core/defaults.js';
 import { MUX_FORMATS, buildCommand, chosenName, formatBytes, formatTimestamp, outputExt, outputName, sourceLabel } from './core/commands.js';
 import { headerValue } from './core/detect.js';
-import { describe, pickStreams, protection, qualityOptions, streamChoices } from './core/manifest.js';
+import { describe, formatDuration, pickStreams, protection, qualityOptions, streamChoices } from './core/manifest.js';
 import { getAll, setValues, withDefaults } from './core/storage.js';
 import { t, applyI18n } from './ui/i18n.js';
 import { icon, mountIcons } from './ui/icons.js';
 import { isDrmRecord, recordsForStream } from './ui/drm-stream-details.js';
 import { normalizeType } from './keys-render.js';
+import { buildKodiPlaylist, isKodiStream } from './core/kodi-playlist.js';
 
 const VIEW = document.body.dataset.view; // 'popup' | 'sidepanel'
 const IS_WINDOWS = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
@@ -18,8 +19,6 @@ const NL = IS_WINDOWS ? '\r\n' : '\n';
 const BROWSER = navigator.userAgentData?.brands?.some((b) => /edge/i.test(b.brand)) ? 'edge' : 'chrome';
 const ENV = { userAgent: navigator.userAgent, browser: BROWSER };
 
-const MAIN_FORMATS = ['ytdlp', 'nm3u8dl', 'ffmpeg', 'streamlink', 'url'];
-const MORE_FORMATS = COPY_METHODS.filter((m) => !MAIN_FORMATS.includes(m));
 const SHORT = { ytdlp: 'yt-dlp', nm3u8dl: 'N_m3u8DL-RE', ffmpeg: 'FFmpeg', streamlink: 'Streamlink', url: 'URL' };
 const URL_METHODS = ['url', 'kodiUrl', 'tableForm'];
 
@@ -35,6 +34,9 @@ const ui = {
   countAll: $('countAll'),
   countPrevious: $('countPrevious'),
   filter: $('filterInput'),
+  searchTools: $('searchTools'),
+  searchToggle: $('searchToggle'),
+  filterToggle: $('filterToggle'),
   clearFilter: $('clearFilterInput'),
   chips: [...document.querySelectorAll('.chip[data-type]')],
   body: $('popupUrlList'),
@@ -43,6 +45,7 @@ const ui = {
   emptyBody: $('emptyBody'),
   disable: $('disablePref'),
   copyAll: $('copyAll'),
+  kodiPlaylist: $('kodiPlaylist'),
   clearList: $('clearList'),
   openOptions: $('openOptions'),
   openSidePanel: $('openSidePanel'),
@@ -61,9 +64,11 @@ let statusTimer = 0;
 let filterSaveTimer = 0;
 let prefsSaveTimer = 0;
 let expanded = null; // requestId of the open row
+let previewExpanded = false;
 let userToggled = false;
 let rowPrefs = {}; // requestId -> { q: quality key or 'none', a: audio keys, s: subtitle keys, name }
 const asked = new Set(); // entries we asked the worker to read again
+const expandedProtection = new Set();
 
 const isFile = (e) => e.category === 'files' || e.category === 'custom';
 const isDownloadable = (e) => !!settings.downloadDirectPref && isFile(e);
@@ -93,11 +98,20 @@ function streamsFor(e) {
   return { choices, picked: pickStreams(choices, prefsOf(e)) };
 }
 
+function streamProtection(entry) {
+  const detected = protection(entry.info);
+  if (detected || (entry.info && entry.type !== 'MSS') || !isKodiStream(entry) || !drmRecords.size) return detected;
+  const matches = recordsForStream(drmRecords.values(), entry, { kids: [] })
+    .filter(match => String(match.record.type || '').toLowerCase() === 'playready');
+  if (!matches.length) return detected;
+  const kids = [...new Set(matches.flatMap(match => match.keys.map(key => key.split(':')[0])))];
+  return { level: 'drm', systems: ['PlayReady'], scheme: '', kids };
+}
 function commandFor(e, method = settings.copyMethod) {
   const { chosen } = qualityFor(e);
   const streams = method === 'nm3u8dl' ? streamsFor(e)?.picked : undefined;
   const result = buildCommand(e, method, settings, ENV, { quality: chosen, name: prefsOf(e).name, streams });
-  const prot = protection(e.info);
+  const prot = streamProtection(e);
   if (result.method === 'nm3u8dl' && prot?.level === 'drm') {
     const records = recordsForStream(drmRecords.values(), e, prot);
     const keys = new Set(records.flatMap(record => record.keys)
@@ -122,8 +136,17 @@ function reflectSettings() {
   ui.clearFilter.hidden = !ui.filter.value;
   const type = settings.typeFilter || 'all';
   for (const c of ui.chips) c.setAttribute('aria-pressed', String(c.dataset.type === type));
+  ui.searchToggle.classList.toggle('active', Boolean(ui.filter.value));
+  ui.filterToggle.classList.toggle('active', type !== 'all');
   ui.disable.setAttribute('aria-checked', String(!settings.disablePref));
   ui.app.classList.toggle('paused', !!settings.disablePref);
+}
+
+function showSearchTools(open, focusTarget) {
+  ui.searchTools.hidden = !open;
+  ui.searchToggle.setAttribute('aria-expanded', String(open));
+  ui.filterToggle.setAttribute('aria-expanded', String(open));
+  if (open) focusTarget?.focus();
 }
 
 function setStatus(text, isError = false) {
@@ -172,6 +195,7 @@ async function render() {
   ui.countAll.textContent = topLevel(sameWindowKind).top.length || '';
   ui.countPrevious.textContent = topLevel(prev).top.length || '';
   ui.state.textContent = settings.disablePref ? t('statePaused') : t('stateListening', [String(thisTab.top.length)]);
+  ui.disable.title = ui.state.textContent;
 
   const base = mode === 'previous' ? prev : mode === 'tab' ? forTab : sameWindowKind;
   const { top, hidden } = topLevel(base);
@@ -210,9 +234,16 @@ async function render() {
   const focusName = document.activeElement?.classList?.contains('save-name');
   const caret = focusName ? document.activeElement.selectionStart : null;
 
+  const openPicker = ui.body.querySelector('.row.open .track-picker[open]');
+  const openKind = openPicker?.dataset.kind;
+  const pickerOwner = openPicker?.closest('.row').dataset.id;
   const frag = document.createDocumentFragment();
   for (const entries of groups.values()) frag.append(buildGroup(entries));
   ui.body.replaceChildren(frag);
+  if (openKind && pickerOwner === expanded) {
+    const picker = ui.body.querySelector('.row.open .track-picker[data-kind="' + openKind + '"]');
+    if (picker) picker.open = true;
+  }
 
   if (focusName && focusId) {
     const input = ui.body.querySelector(`.row[data-id="${CSS.escape(focusId)}"] .save-name`);
@@ -228,6 +259,7 @@ async function render() {
   ui.emptyTitle.textContent = t(filtered ? 'emptyFilterTitle' : 'emptyTitle');
   ui.emptyBody.textContent = t(filtered ? 'emptyFilterBody' : 'emptyBody');
   ui.copyAll.disabled = empty;
+  ui.kodiPlaylist.disabled = !shown.some(isKodiStream);
   ui.clearList.disabled = empty;
 
   footText = t(`count_${mode}`, [String(shown.length)]) + (hidden ? ` · ${t('groupedCount', [String(hidden)])}` : '');
@@ -308,7 +340,7 @@ function tag(text, className = '', iconName) {
 
 function buildRow(e) {
   const open = expanded === e.requestId;
-  const prot = protection(e.info);
+  const prot = streamProtection(e);
   const row = el('div', `row${open ? ' open' : ''}${prot?.level === 'drm' ? ' drm' : ''}`);
   row.dataset.id = e.requestId;
   row.setAttribute('role', 'listitem');
@@ -319,7 +351,11 @@ function buildRow(e) {
   toggle.setAttribute('aria-expanded', String(open));
   toggle.title = `${e.url}\n${formatTimestamp(e.timeStamp)}`;
   const badge = el('span', `badge cat-${e.category}`, e.type);
+  const symbol = el('span', 'media-symbol');
+  symbol.append(icon(e.category === 'subtitles' ? 'captions' : 'film', 22));
   const text = el('span', 'row-text');
+  const heading = el('span', 'row-heading');
+  heading.append(el('span', 'fname', e.filename));
   const meta = el('span', 'meta');
   meta.append(el('span', '', metaText(e)));
   const variants = e.info?.variants?.length || 0;
@@ -327,12 +363,19 @@ function buildRow(e) {
   if (prot?.level === 'drm') {
     const drmTag = tag(t('drmTag'), 'tag-drm', 'lock');
     drmTag.title = protectionSummary(prot);
-    meta.append(drmTag);
-  } else if (prot?.level === 'key') meta.append(tag(prot.method, '', 'lock'));
-  text.append(el('span', 'fname', e.filename), meta);
+    heading.append(drmTag);
+  } else if (prot?.level === 'key') heading.append(tag(prot.method, '', 'lock'));
+  const source = el('span', 'media-source');
+  const host = safeHost(e.tabData?.url) || e.hostname;
+  if (host) source.append(el('span', 'source-host', host));
+  source.append(badge);
+  if (e.info?.duration || e.info?.live) source.append(el('span', '', e.info.live ? 'Live' : formatDuration(e.info.duration)));
+  const description = [...meta.children].map(child => child.textContent).join(' · ');
+  toggle.title = [e.tabData?.title, description, toggle.title].filter(Boolean).join('\n');
+  text.append(heading, meta, source);
   const chev = icon('chevron', 15, 2);
   chev.classList.add('chev');
-  toggle.append(badge, text, chev);
+  toggle.append(symbol, text, chev);
   toggle.addEventListener('click', async () => {
     userToggled = true;
     expanded = open ? null : e.requestId;
@@ -358,7 +401,12 @@ function buildRow(e) {
 
   main.append(toggle, quick, del);
   row.append(main);
-  if (open) row.append(buildPanel(e));
+  if (open) {
+    const panel = buildPanel(e);
+    const protection = panel.querySelector('.protection-disclosure');
+    if (protection) main.append(protection);
+    row.append(panel);
+  }
   return row;
 }
 
@@ -366,11 +414,21 @@ function buildPanel(e) {
   const panel = el('div', 'panel');
   const info = e.info;
 
-  const prot = protection(info);
+  const prot = streamProtection(e);
   if (prot?.level === 'drm') {
-    panel.append(drmNotice(prot));
+    const disclosure = el('details', 'protection-disclosure');
+    disclosure.open = expandedProtection.has(e.requestId);
     const details = streamDrmDetails(e, prot);
-    if (details) panel.append(details);
+    const summary = el('summary', 'protection-summary');
+    summary.append(icon('lock', 14), el('span', 'protection-systems', prot.systems.join(' · ') || t('drmTitle')), icon('chevron', 13));
+    summary.title = protectionSummary(prot);
+    disclosure.append(summary, drmNotice(prot));
+    if (details) disclosure.append(details);
+    disclosure.addEventListener('toggle', () => {
+      if (disclosure.open) expandedProtection.add(e.requestId);
+      else expandedProtection.delete(e.requestId);
+    });
+    panel.append(disclosure);
   } else if (prot?.level === 'key') {
     const n = el('div', 'notice plain');
     n.append(icon('lock', 15, 2), el('span', '', t('keyNote', [prot.method])));
@@ -387,6 +445,7 @@ function buildPanel(e) {
     panel.append(streamPicker(e, panel, streams.choices));
   } else if (opts.length) {
     const grid = el('div', 'qualities');
+    const rate = el('span', 'track-info', chosen?.rate || chosen?.detail || '');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', t('qualityLabel'));
     for (const o of opts) {
@@ -396,20 +455,29 @@ function buildPanel(e) {
       b.setAttribute('aria-pressed', String(o === chosen));
       b.title = [o.detail, o.rate].filter(Boolean).join(' · ');
       b.append(el('b', '', o.label), el('span', '', o.rate || o.detail || ''));
+      b.append(icon('check', 14, 2.7));
       b.addEventListener('click', () => {
         setPref(e, { q: o.key });
         for (const x of grid.children) x.setAttribute('aria-pressed', String(x === b));
+        rate.textContent = o.rate || o.detail || '';
         updatePreview(e, panel);
       });
       grid.append(b);
     }
-    panel.append(grid);
+    const quality = el('div', 'quality-line');
+    const qualityLabel = el('span', 'control-label', 'Video quality');
+    qualityLabel.prepend(icon('display', 17));
+    qualityLabel.append(rate);
+    quality.append(qualityLabel, grid);
+    panel.append(quality);
   }
 
   // file name
+  const output = el('div', 'output-settings');
   const save = el('div', 'save');
   const id = `save-${e.requestId}`;
   const label = el('label', '', t('saveAs'));
+  label.prepend(icon('fileEdit', 17));
   label.htmlFor = id;
   const field = el('div', 'field');
   const input = el('input', 'save-name');
@@ -428,49 +496,55 @@ function buildPanel(e) {
     if (ev.key === 'Enter') copy([e], panel.querySelector('.copy-main'));
   });
   const ext = el('span', 'ext');
-  field.append(input, ext);
+  const editName = el('label', 'edit-name');
+  editName.htmlFor = id;
+  editName.append(ext, icon('pencil', 14));
+  field.append(input, editName);
   save.append(label, field);
-  panel.append(save);
-  if (settings.copyMethod === 'nm3u8dl') panel.append(muxRow(e, panel));
-
-  // copy format
-  const formats = el('div', 'formats');
-  formats.setAttribute('role', 'group');
-  formats.setAttribute('aria-label', t('copyMethod'));
-  for (const m of MAIN_FORMATS) {
-    const b = el('button', 'fmt', SHORT[m]);
-    b.type = 'button';
-    b.dataset.method = m;
-    b.setAttribute('aria-pressed', String(settings.copyMethod === m));
-    b.addEventListener('click', () => setMethod(m));
-    formats.append(b);
+  output.append(save);
+  // One selector keeps every supported tool available without a row of tiny buttons.
+  const toolRow = el('div', 'format-line');
+  const toolLabel = el('label', 'control-label', t('copyMethod'));
+  toolLabel.prepend(icon('terminal', 17));
+  const tool = el('select', 'tool-select');
+  tool.id = `tool-${e.requestId}`;
+  toolLabel.htmlFor = tool.id;
+  for (const method of COPY_METHODS) {
+    const option = el('option', '', methodName(method));
+    option.value = method;
+    tool.append(option);
   }
-  const more = el('select', 'more');
-  more.setAttribute('aria-label', t('fmtMore'));
-  const ph = el('option', '', t('fmtMore'));
-  ph.value = '';
-  more.append(ph);
-  for (const m of MORE_FORMATS) {
-    const o = el('option', '', t(`method_${m}`));
-    o.value = m;
-    more.append(o);
-  }
-  const inMore = MORE_FORMATS.includes(settings.copyMethod);
-  more.value = inMore ? settings.copyMethod : '';
-  more.classList.toggle('on', inMore);
-  more.addEventListener('change', () => more.value && setMethod(more.value));
-  formats.append(more);
-  panel.append(formats);
+  tool.value = settings.copyMethod;
+  tool.addEventListener('change', () => setMethod(tool.value));
+  toolRow.append(toolLabel, tool, icon('arrows', 15));
+  const config = el('div', 'tool-config');
+  config.append(toolRow);
+  if (settings.copyMethod === 'nm3u8dl') config.append(muxRow(e, panel));
+  output.append(config);
+  panel.append(output);
 
-  const cmd = el('div', 'cmd');
-  cmd.setAttribute('aria-label', t('commandPreview'));
-  panel.append(cmd);
+  const dock = el('div', 'command-dock');
+  dock.append(commandPreview(e));
 
   const actions = el('div', 'panel-actions');
   const copyBtn = el('button', 'btn btn-primary copy-main');
   copyBtn.type = 'button';
   copyBtn.addEventListener('click', () => copy([e], copyBtn));
   actions.append(copyBtn);
+  if (isKodiStream(e)) {
+    const kodi = el('button', 'btn kodi-export');
+    kodi.type = 'button';
+    kodi.title = 'Save this stream as a Kodi M3U8 playlist';
+    kodi.setAttribute('aria-label', kodi.title);
+    const kodiLogo = el('img', 'kodi-symbol');
+    kodiLogo.src = 'icons/kodi-symbol.png';
+    kodiLogo.alt = '';
+    kodiLogo.width = 22;
+    kodiLogo.height = 22;
+    kodi.append(kodiLogo);
+    kodi.addEventListener('click', () => exportKodi([e]));
+    actions.append(kodi);
+  }
   if (isFile(e)) {
     const dl = el('button', 'btn');
     dl.type = 'button';
@@ -478,10 +552,41 @@ function buildPanel(e) {
     dl.addEventListener('click', () => download(e));
     actions.append(dl);
   }
-  panel.append(actions);
+  dock.append(actions);
+  panel.append(dock);
 
   updatePreview(e, panel);
   return panel;
+}
+
+function commandPreview(entry) {
+  const card = el('div', 'command-line');
+  const label = el('span', 'control-label');
+  label.title = entry.filename;
+  label.append(icon('terminal', 17, 2), URL_METHODS.includes(settings.copyMethod) ? 'URL' : 'Command');
+
+  const cmd = el('div', 'cmd');
+  cmd.id = 'commandPreview';
+  cmd.tabIndex = 0;
+  cmd.setAttribute('role', 'region');
+  cmd.setAttribute('aria-label', t('commandPreview'));
+
+  const resize = el('button', 'icon-btn preview-size');
+  resize.type = 'button';
+  resize.setAttribute('aria-controls', cmd.id);
+  function reflectSize() {
+    resize.title = previewExpanded ? 'Collapse preview' : 'Expand preview';
+    resize.setAttribute('aria-label', resize.title);
+    resize.setAttribute('aria-expanded', String(previewExpanded));
+    resize.replaceChildren(icon(previewExpanded ? 'shrink' : 'expand', 16));
+  }
+  resize.addEventListener('click', () => {
+    previewExpanded = !previewExpanded;
+    reflectSize();
+  });
+  reflectSize();
+  card.append(label, resize, cmd);
+  return card;
 }
 
 /**
@@ -504,7 +609,19 @@ function streamPicker(e, panel, choices) {
       const kind = n.dataset.kind;
       const count = kind === 'video' ? (cur.video ? 1 : 0) : cur[kind].length;
       n.textContent = count ? t('streamCount', [String(count), String(choices[kind].length)]) : t('streamSkipped');
-      n.classList.toggle('off', !count);
+      const head = n.parentElement;
+      const info = head.querySelector('.track-info');
+      const value = head.querySelector('.track-value');
+      if (kind === 'video') {
+        info.textContent = cur.video?.rate || cur.video?.detail || (count ? '' : t('streamSkipped'));
+        continue;
+      }
+      const selected = cur[kind];
+      const track = selected[0];
+      const total = choices[kind].length;
+      info.textContent = count === 1 ? track.detail || track.rate : total + (total === 1 ? ' track' : ' tracks');
+      value.textContent = count === 1 ? track.label : count ? count + ' selected' : 'Off';
+      head.title = selected.map(item => item.label).join(', ') || t('streamSkipped');
     }
     updatePreview(e, panel);
   };
@@ -539,19 +656,34 @@ function streamPicker(e, panel, choices) {
 
   const section = (kind, items, multi) => {
     if (!items.length) return;
-    const sec = el('div', 'sec');
-    const head = el('div', 'sec-head');
-    head.append(el('span', 'sec-title', t(`stream_${kind}`)), el('span', 'sec-hint', t(multi ? 'pickAny' : 'pickOne')));
+    const sec = el(multi ? 'details' : 'div', multi ? 'sec track-picker' : 'sec video-picker');
+    const head = el(multi ? 'summary' : 'div', 'sec-head');
+    const title = el('span', 'sec-title', multi ? t('stream_' + kind) : 'Video quality');
+    title.prepend(icon({ video: 'display', audio: 'tracks', subs: 'captions' }[kind], 17));
     const count = el('span', 'sec-count');
     count.dataset.kind = kind;
-    head.append(count);
-    if (multi && items.length > 2) {
-      for (const [on, label] of [[true, 'selectAll'], [false, 'selectNone']]) {
-        const b = el('button', 'link', t(label));
-        b.type = 'button';
-        b.addEventListener('click', () => setAll(kind, on));
-        head.append(b);
+    head.append(title, el('span', 'track-info'), el('span', 'track-value'), count);
+    sec.append(head);
+    if (multi) {
+      sec.dataset.kind = kind;
+      sec.setAttribute('name', 'track-lists');
+      head.append(icon('arrows', 15));
+      if (items.length > 2) {
+        const bulk = el('div', 'track-actions');
+        bulk.append(el('span', '', t('pickAny')));
+        for (const [on, label] of [[true, 'selectAll'], [false, 'selectNone']]) {
+          const button = el('button', 'link', t(label));
+          button.type = 'button';
+          button.addEventListener('click', () => setAll(kind, on));
+          bulk.append(button);
+        }
+        sec.append(bulk);
       }
+      head.addEventListener('click', () => requestAnimationFrame(() => {
+        if (!sec.open || !sec.isConnected) return;
+        const tallList = sec.offsetHeight > $('urlList').clientHeight;
+        sec.scrollIntoView({ block: tallList ? 'start' : 'nearest' });
+      }));
     }
     const grid = el('div', `qualities ${kind}`);
     grid.setAttribute('role', 'group');
@@ -563,11 +695,11 @@ function streamPicker(e, panel, choices) {
       b.dataset.key = o.key;
       b.title = [o.label, o.detail, o.rate].filter(Boolean).join(' · ');
       b.append(el('b', '', o.label), el('span', '', kind === 'video' ? o.rate || o.detail || '' : o.detail || o.rate || ''));
-      if (multi) b.append(icon('check', 11, 3));
+      b.append(icon('check', 14, 2.7));
       b.addEventListener('click', () => toggle(kind, o.key));
       grid.append(b);
     }
-    sec.append(head, grid);
+    sec.append(grid);
     wrap.append(sec);
   };
 
@@ -581,44 +713,45 @@ function streamPicker(e, panel, choices) {
 /** N_m3u8DL-RE's -M: mux the downloaded streams into one file. */
 function muxRow(e, panel) {
   const row = el('div', 'save mux');
-  row.append(el('span', 'row-label', t('muxLabel')));
-  const segs = el('div', 'formats');
-  segs.setAttribute('role', 'group');
-  segs.setAttribute('aria-label', t('muxLabel'));
-  segs.title = t('muxHint');
+  const label = el('label', 'row-label', t('muxLabel'));
+  label.prepend(icon('layers', 17));
+  const select = el('select', 'mux-select');
+  select.id = `mux-${e.requestId}`;
+  label.htmlFor = select.id;
+  select.title = t('muxHint');
+  const formats = el('div', 'formats');
   const muxer = el('select', 'muxer');
   muxer.setAttribute('aria-label', t('muxerLabel'));
   muxer.title = t('muxerHint');
   for (const m of ['ffmpeg', 'mkvmerge']) {
-    const o = el('option', '', m);
-    o.value = m;
-    muxer.append(o);
+    const option = el('option', '', m);
+    option.value = m;
+    muxer.append(option);
+  }
+  for (const f of ['', ...MUX_FORMATS]) {
+    const option = el('option', '', f ? f.toUpperCase() : t('muxOff'));
+    option.value = f;
+    select.append(option);
   }
   const sync = () => {
-    const cur = MUX_FORMATS.includes(settings.nm3u8MuxPref) ? settings.nm3u8MuxPref : '';
-    for (const b of segs.querySelectorAll('.fmt')) b.setAttribute('aria-pressed', String(b.dataset.mux === cur));
+    const current = MUX_FORMATS.includes(settings.nm3u8MuxPref) ? settings.nm3u8MuxPref : '';
+    select.value = current;
     muxer.value = settings.nm3u8MuxerPref === 'mkvmerge' ? 'mkvmerge' : 'ffmpeg';
-    muxer.hidden = cur !== 'mkv';
+    muxer.hidden = current !== 'mkv';
     updatePreview(e, panel);
   };
-  for (const f of ['', ...MUX_FORMATS]) {
-    const b = el('button', 'fmt', f ? f.toUpperCase() : t('muxOff'));
-    b.type = 'button';
-    b.dataset.mux = f;
-    b.addEventListener('click', () => {
-      settings.nm3u8MuxPref = f;
-      setValues({ nm3u8MuxPref: f });
-      sync();
-    });
-    segs.append(b);
-  }
+  select.addEventListener('change', () => {
+    settings.nm3u8MuxPref = select.value;
+    setValues({ nm3u8MuxPref: select.value });
+    sync();
+  });
   muxer.addEventListener('change', () => {
     settings.nm3u8MuxerPref = muxer.value;
     setValues({ nm3u8MuxerPref: muxer.value });
     sync();
   });
-  segs.append(muxer);
-  row.append(segs);
+  formats.append(muxer, select, icon('arrows', 15));
+  row.append(label, formats);
   queueMicrotask(sync);
   return row;
 }
@@ -659,7 +792,9 @@ function streamDrmDetails(stream, protection) {
   const details = el('section', 'drm-stream-details');
   for (const { record, manifest, keys } of matches) {
     const fields = el('div', 'drm-detail-fields');
-    fields.append(drmDetailRow('PSSH', detailInput(record.pssh_data), () => record.pssh_data));
+    const isPlayReady = String(record.type || '').toLowerCase() === 'playready';
+    const header = isPlayReady ? (record.wrm_header || record.pssh_data) : record.pssh_data;
+    fields.append(drmDetailRow(isPlayReady ? 'WRM header' : 'PSSH', detailInput(header), () => header));
 
     if (keys.length) {
       const select = el('select', 'drm-detail-value mono');
@@ -721,7 +856,7 @@ function updatePreview(e, panel) {
   extNode.title = ext ? '' : t('noFileNameHint');
   const btn = panel.querySelector('.copy-main');
   if (!btn.classList.contains('done')) {
-    btn.replaceChildren(icon('copy', 15, 2), copyLabel(settings.copyMethod));
+    btn.replaceChildren(icon('copy', 17, 2), copyLabel(settings.copyMethod));
   }
 }
 
@@ -793,6 +928,25 @@ async function copy(entries, btn) {
   }
 }
 
+async function exportKodi(entries) {
+  const { text, count } = buildKodiPlaylist(entries, {
+    includeHeaders: settings.headersPref,
+    environment: ENV,
+    titleFor: entry => prefsOf(entry).name || entry.tabData?.title || entry.filename,
+  });
+  if (!count) return;
+  const name = entries.length === 1 ? chosenName(entries[0], settings, prefsOf(entries[0]).name) : 'Manifesto-Kodi';
+  try {
+    await chrome.downloads.download({
+      url: `data:application/vnd.apple.mpegurl;charset=utf-8,${encodeURIComponent(text)}`,
+      filename: `${name.replace(/\.(?:m3u8?|mpd|ism)$/i, '') || 'Manifesto-Kodi'}.m3u8`,
+      saveAs: true,
+    });
+    setStatus(`Exported ${count} ${count === 1 ? 'stream' : 'streams'} to Kodi`);
+  } catch {
+    setStatus('Kodi export was not saved', true);
+  }
+}
 async function download(e) {
   const typed = String(prefsOf(e).name || '').trim();
   const dot = e.filename.lastIndexOf('.');
@@ -842,8 +996,16 @@ function bindEvents() {
   ui.tabAll.addEventListener('change', onView);
   ui.tabPrevious.addEventListener('change', onView);
 
+  const licenseToggle = $('licenseToggle');
+  const progress = $('licenseProgress');
+  licenseToggle.addEventListener('click', () => {
+    progress.hidden = !progress.hidden;
+    licenseToggle.setAttribute('aria-expanded', String(!progress.hidden));
+  });
+
   ui.filter.addEventListener('input', () => {
     ui.clearFilter.hidden = !ui.filter.value;
+    ui.searchToggle.classList.toggle('active', Boolean(ui.filter.value));
     settings.filterInput = ui.filter.value;
     clearTimeout(filterSaveTimer);
     filterSaveTimer = setTimeout(() => setValues({ filterInput: ui.filter.value }), 250);
@@ -859,9 +1021,27 @@ function bindEvents() {
     ui.filter.value = '';
     settings.filterInput = '';
     ui.clearFilter.hidden = true;
+    ui.searchToggle.classList.remove('active');
     setValues({ filterInput: '' });
     render();
     ui.filter.focus();
+  });
+
+  let lastTool;
+  function toggleTools(button, target) {
+    showSearchTools(ui.searchTools.hidden || lastTool !== button, target);
+    lastTool = button;
+  }
+  ui.searchToggle.addEventListener('click', () => toggleTools(ui.searchToggle, ui.filter));
+  ui.filterToggle.addEventListener('click', () => {
+    toggleTools(ui.filterToggle, ui.chips.find(chip => chip.getAttribute('aria-pressed') === 'true'));
+  });
+  ui.searchTools.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      showSearchTools(false);
+      (lastTool || ui.searchToggle).focus();
+    }
   });
 
   for (const c of ui.chips) {
@@ -881,6 +1061,7 @@ function bindEvents() {
   });
 
   ui.copyAll.addEventListener('click', () => copy(shown));
+  ui.kodiPlaylist.addEventListener('click', () => exportKodi(shown));
   ui.clearList.addEventListener('click', () => remove(shown));
   ui.openOptions.addEventListener('click', () => chrome.runtime.openOptionsPage());
   ui.openSidePanel?.addEventListener('click', () => {
@@ -924,6 +1105,7 @@ function bindEvents() {
 (async () => {
   applyI18n();
   mountIcons();
+  ui.copyAll.prepend(icon('copyMore', 16));
 
   // while the popup is open the badge is reset and turns grey
   if (VIEW === 'popup') chrome.runtime.connect({ name: 'popup' });
@@ -938,6 +1120,7 @@ function bindEvents() {
   }
 
   reflectSettings();
+  showSearchTools(Boolean(ui.filter.value || (settings.typeFilter && settings.typeFilter !== 'all')));
   bindEvents();
   await render();
   document.body.classList.add('ready');

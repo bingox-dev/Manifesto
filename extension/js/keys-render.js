@@ -201,7 +201,9 @@ export function renderKeyEntry(entry, settings, onDelete, options = {}) {
     const body = document.createElement("div");
     body.className = "key-body";
 
-    body.append(kvRow("PSSH", inputVal(entry.pssh_data), entry.pssh_data));
+    const isPlayReady = String(entry.type || '').toLowerCase() === 'playready';
+    const header = isPlayReady ? (entry.wrm_header || entry.pssh_data) : entry.pssh_data;
+    body.append(kvRow(isPlayReady ? "WRMHEADER" : "PSSH", inputVal(header), header));
 
     if (lines.length) {
         const keySel = document.createElement("select");

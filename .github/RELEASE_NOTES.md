@@ -1,30 +1,27 @@
-Manifesto 2.0.0 introduces a unified interface, dark mode, improved stream-specific information, and a persistent saved library.
+# Manifesto 2.1.0 · Interface and playlist changes
 
-### Changes
+**Released December 28, 2026** · [User guide](https://github.com/bingox-dev/Manifesto/blob/v2.1.0/README.md)
 
-- Dark and light themes with a persistent preference across the popup, side panel, and Options.
-- Dedicated side panel button and more compact track, quality, and format controls.
-- Live license status in the popup and side panel, with DRM settings and history integrated directly into Options.
-- Stream-associated details and matching saved entries integrated with the supported command preview.
-- Searchable saved library with manifest-type filters, JSON backup export, and confirmed deletion controls.
-- Saved records are preserved when resetting general settings.
-- Removed redundant UI pages, iframe layout files, and duplicate icons.
+## New features
 
-### Permissions
+- Export a single unprotected stream or several streams to a Kodi M3U8 playlist.
+- Include InputStream Adaptive properties in playlist entries.
+- Export only the streams visible after a search or filter.
+- Jump directly to a section of Options from the new settings sidebar and return with the browser's Back button.
 
-- This release adds `activeTab` and `unlimitedStorage` permissions.
+## Improvements and fixes
 
-### Verification
+- Redesigned the popup and Options page with fewer borders and consistent light and dark themes across the Side Panel, popup and settings.
+- Aligned the video quality buttons across rows.
+- Gave audio and subtitle lists the full width of the popup to accommodate longer language names.
+- Expanded the command preview from three lines to an optional eight while keeping the copy button visible.
+- Moved search and filters out of the way until needed.
+- Added checks for unexpected changes to bundled libraries and for accidental inclusion of private files.
 
-- All 30 core unit tests and the full Chrome end-to-end suite passed.
-- Resource dependency and JavaScript syntax checks passed.
-- Live DRM playback was not verified in this release test run.
+## Community feedback
 
-### Install or update
+The Kodi export request covered two different cases. A button on the stream handles a single entry, while the footer button exports the visible list. Feedback on crowded track lists also led to the full-width selectors and a return to the more comfortable default spacing.
 
-1. Download **Manifesto-2.0.0.zip** below and unzip it.
-2. Open `chrome://extensions` (or `edge://extensions`) and enable Developer mode.
-3. Choose **Load unpacked** for a new installation.
-4. For existing installations, back up the saved library, update the existing extension directory, and click Reload on the extension card.
+## Verification scope
 
-Full guide: [README](https://github.com/bingox-dev/Manifesto#readme).
+Checks covered sample HLS and DASH playlist contents, settings navigation and both themes in Chrome. Kodi playback and compatibility with other browsers remain unverified.

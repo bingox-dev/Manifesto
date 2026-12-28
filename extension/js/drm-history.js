@@ -8,6 +8,7 @@ const hint = $('bankHint');
 const defaultHint = hint.textContent;
 let entries = [];
 let typeFilter = 'all';
+let drmFilter = 'all';
 let loadId = 0;
 
 function render() {
@@ -16,11 +17,13 @@ function render() {
   const query = $('bankSearch').value.trim().toLowerCase();
   const shown = entries.filter(entry => {
     const types = manifests(entry).map(item => normalizeType(item.type));
-    return (typeFilter === 'all' || types.includes(typeFilter) || (!types.length && typeFilter === 'OTHER')) &&
+    const system = String(entry.type || '').toLowerCase();
+    return (drmFilter === 'all' || system === drmFilter) &&
+      (typeFilter === 'all' || types.includes(typeFilter) || (!types.length && typeFilter === 'OTHER')) &&
       (!query || searchText(entry).includes(query));
   });
 
-  $('bankCount').textContent = query || typeFilter !== 'all' ? `${shown.length} of ${entries.length}` : `${entries.length} saved`;
+  $('bankCount').textContent = query || typeFilter !== 'all' || drmFilter !== 'all' ? `${shown.length} of ${entries.length}` : `${entries.length} saved`;
   $('bankExport').disabled = !entries.length;
   $('bankClear').disabled = !entries.length;
   bank.replaceChildren();
@@ -68,6 +71,10 @@ async function removeEntry(pssh) {
 }
 
 $('bankSearch').addEventListener('input', render);
+$('bankDrmType').addEventListener('change', event => {
+  drmFilter = event.target.value;
+  render();
+});
 $('bankTypeFilter').addEventListener('click', event => {
   const button = event.target.closest('.bank-type');
   if (!button) return;

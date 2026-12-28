@@ -46,6 +46,12 @@
   --tag-drm-fg: var(--drm-ink);
 
   --radius: 9px;
+  --brand-primary: #075acc;
+  --brand-hover: #084fae;
+  --brand-on: #fff;
+  --success-ink: #24783d;
+  --success-on: #fff;
+  --motion-fast: 120ms;
   --mono: 'Cascadia Mono', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
   font: 13px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
@@ -335,6 +341,11 @@ textarea:disabled {
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #292f39;
+  --brand-primary: #1269ce;
+  --brand-hover: #084fae;
+  --brand-on: #fff;
+  --success-ink: #9ce4ae;
+  --success-on: #193b24;
   --surface: #303743;
   --surface-2: #383f4c;
   --border: #485363;
@@ -377,3 +388,90 @@ textarea:disabled {
 :root[data-theme='dark'] .switch[aria-checked='true']::after {
   background: var(--accent-text);
 }
+
+/* Shared interaction feedback; avoid motion when requested at OS level. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Shared visual language for the popup, side panel and full settings page. */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../fonts/dm-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+body:is([data-view], .settings-page) {
+  --bg: #f3f5f9;
+  --surface: #fff;
+  --surface-2: #e4e9f1;
+  --border: #e4e8ef;
+  --border-strong: #c8d0dd;
+  --text: #141c2c;
+  --muted: #526075;
+  --faint: #606d80;
+  --icon-color: #556278;
+  --accent: #1462ed;
+  --accent-hover: #0e54ce;
+  --accent-ink: #1058d1;
+  --accent-text: #fff;
+  --accent-soft: #deebff;
+  --brand-primary: #1462ed;
+  --brand-hover: #0e54ce;
+  --brand-on: #fff;
+  --control: #858fa0;
+  --control-hover: #58677c;
+  --row-hover: #e9edf4;
+  --selected: #fff;
+  --selected-ink: #1058d1;
+  --brand: #1665f3;
+  --drm-row: #faf0f0;
+  --drm-row-hover: #f6e9e9;
+  --license-success: #237947;
+  --license-success-mark: #fff;
+  font: 475 13px/1.35 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -.018em;
+  text-rendering: geometricPrecision;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme='dark'] body:is([data-view], .settings-page) {
+  --bg: #1d232e;
+  --surface: #2a3240;
+  --surface-2: #323c4c;
+  --border: #3a4352;
+  --border-strong: #4c586b;
+  --text: #f0f3fa;
+  --muted: #b5c0d2;
+  --faint: #a6b1c4;
+  --icon-color: #c0cbde;
+  --accent: #86b7ff;
+  --accent-hover: #9cc6ff;
+  --accent-ink: #a3caff;
+  --accent-text: #1d232e;
+  --accent-soft: #28466c;
+  --brand-primary: #246be6;
+  --brand-hover: #1c5fd4;
+  --control: #858fa2;
+  --control-hover: #b5c0d2;
+  --row-hover: #323b49;
+  --selected: #4a576e;
+  --selected-ink: #d6e7ff;
+  --brand: #2678fb;
+  --drm-row: #352e38;
+  --drm-row-hover: #423541;
+  --license-success: #8de3ad;
+  --license-success-mark: #173622;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--brand);
+}
+.logo .icon { width: 21px; height: 21px; }

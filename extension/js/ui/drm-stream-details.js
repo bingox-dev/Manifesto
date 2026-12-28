@@ -25,12 +25,12 @@ export function recordsForStream(records, stream, protection) {
     .filter(isDrmRecord)
     .map(record => {
       if (!Array.isArray(record.manifests)) return null;
-      const manifest = manifests(record).find(item => normalizedUrl(item?.url) === streamUrl);
-      if (!manifest) return null;
-
       const recordPage = normalizedUrl(record.url);
-      if (pageUrl && recordPage && pageUrl !== recordPage) return null;
-
+      const manifest = manifests(record).find(item => {
+        const manifestPage = normalizedUrl(item?.pageUrl) || recordPage;
+        return normalizedUrl(item?.url) === streamUrl && (!pageUrl || !manifestPage || pageUrl === manifestPage);
+      });
+      if (!manifest) return null;
       const keys = Array.isArray(record.keys) ? keyLines(record).filter(Boolean) : [];
       if (streamKids.size && keys.length && !keys.some(line => streamKids.has(normalizeKid(line.split(':')[0])))) {
         return null;

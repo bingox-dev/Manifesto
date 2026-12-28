@@ -1,41 +1,41 @@
 // Manifesto DRM runtime: EME interception, request metadata and Remote CDM.
 import { RemoteCdm } from './remote_cdm.js';
+import { PLAYREADY_DEVICE_STORE, activePlayReadyDevice } from './playready-devices.js';
+import '../playready/background.js';
 
-const SCRIPT_CONFIGS = [
+const WIDEVINE_SCRIPTS = [
   { id: 'MANIFESTO_DRM_ISOLATED', matches: ['<all_urls>'], js: ['drm/isolated.min.js'], runAt: 'document_start', world: 'ISOLATED', allFrames: true, matchOriginAsFallback: true, persistAcrossSessions: true },
   { id: 'MANIFESTO_DRM_MAIN', matches: ['<all_urls>'], js: ['drm/bundle.min.js'], runAt: 'document_start', world: 'MAIN', allFrames: true, matchOriginAsFallback: true, persistAcrossSessions: true },
 ];
-let registrationPromise = null;
+let scriptQueue = Promise.resolve();
 
-async function isReady() {
-  const s = await chrome.storage.sync.get(['enabled', 'selected', 'selected_remote_cdm', 'device_type']);
-  if (s.enabled !== true) return false;
-  const name = s.device_type === 'REMOTE' ? s.selected_remote_cdm : s.selected;
-  if (!name) return false;
+async function desiredScripts() {
+  const stored = await chrome.storage.sync.get(['enabled', 'playready_enabled', 'selected', 'selected_remote_cdm', 'device_type']);
+  if (stored.playready_enabled === true && await activePlayReadyDevice()) return [];
+  if (stored.enabled !== true) return [];
+  const name = stored.device_type === 'REMOTE' ? stored.selected_remote_cdm : stored.selected;
+  if (!name) return [];
   const device = await chrome.storage.sync.get(name);
-  return !!device[name];
+  return device[name] ? WIDEVINE_SCRIPTS : [];
 }
 
-async function syncScripts() {
-  if (registrationPromise) return registrationPromise;
-  registrationPromise = (async () => {
-    try {
-      const registered = await chrome.scripting.getRegisteredContentScripts();
-      const ids = new Set(registered.map((item) => item.id));
-      if (await isReady()) {
-        const add = SCRIPT_CONFIGS.filter((item) => !ids.has(item.id));
-        const update = SCRIPT_CONFIGS.filter((item) => ids.has(item.id));
-        if (add.length) await chrome.scripting.registerContentScripts(add);
-        if (update.length) await chrome.scripting.updateContentScripts(update);
-      } else {
-        const remove = [...ids].filter((id) => id.startsWith('MANIFESTO_DRM_'));
-        if (remove.length) await chrome.scripting.unregisterContentScripts({ ids: remove });
-      }
-    } finally { registrationPromise = null; }
-  })();
-  return registrationPromise;
+async function applyScripts() {
+  const desired = await desiredScripts();
+  const desiredIds = new Set(desired.map(script => script.id));
+  const registered = await chrome.scripting.getRegisteredContentScripts();
+  const ids = new Set(registered.map(script => script.id));
+  const obsolete = [...ids].filter(id => (id.startsWith('MANIFESTO_DRM_') || id.startsWith('MANIFESTO_PR_')) && !desiredIds.has(id));
+  if (obsolete.length) await chrome.scripting.unregisterContentScripts({ ids: obsolete });
+  const add = desired.filter(script => !ids.has(script.id));
+  const update = desired.filter(script => ids.has(script.id));
+  if (add.length) await chrome.scripting.registerContentScripts(add);
+  if (update.length) await chrome.scripting.updateContentScripts(update);
 }
 
+function syncScripts() {
+  scriptQueue = scriptQueue.catch(() => {}).then(applyScripts);
+  return scriptQueue;
+}
 chrome.webRequest.onBeforeSendHeaders.addListener((details) => {
   if (details.tabId < 0 || details.method !== 'GET') return;
   const headers = {};
@@ -84,5 +84,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 chrome.runtime.onInstalled.addListener(syncScripts);
 chrome.runtime.onStartup.addListener(syncScripts);
-chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'sync') syncScripts().catch(console.error); });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' || (area === 'local' && PLAYREADY_DEVICE_STORE in changes)) syncScripts().catch(console.error);
+});
 syncScripts().catch(console.error);

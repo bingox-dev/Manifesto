@@ -18,7 +18,7 @@ export async function importWvd(file) {
   const data = toBase64(await file.arrayBuffer());
   const stored = await chrome.storage.sync.get('devices');
   const devices = [...new Set([...(stored.devices || []).filter((item) => item !== name), name])];
-  await chrome.storage.sync.set({ [name]: data, devices, selected: name, device_type: 'WVD', enabled: true });
+  await chrome.storage.sync.set({ [name]: data, devices, selected: name, device_type: 'WVD', enabled: true, playready_enabled: false });
   return name;
 }
 
@@ -32,7 +32,7 @@ export async function importRemote(file) {
   const name = `${cdm.device_name} (L${cdm.security_level}/${cdm.system_id}) @ ${url.hostname}`;
   const stored = await chrome.storage.sync.get('remote_cdms');
   const remoteCdms = [...new Set([...(stored.remote_cdms || []).filter((item) => item !== name), name])];
-  await chrome.storage.sync.set({ [name]: cdm, remote_cdms: remoteCdms, selected_remote_cdm: name, device_type: 'REMOTE', enabled: true });
+  await chrome.storage.sync.set({ [name]: cdm, remote_cdms: remoteCdms, selected_remote_cdm: name, device_type: 'REMOTE', enabled: true, playready_enabled: false });
   return name;
 }
 
@@ -41,7 +41,7 @@ export async function selectDevice(kind, name) {
   const listKey = DRM_LISTS[kind];
   const stored = await chrome.storage.sync.get([listKey, name]);
   if (!name || !stored[listKey]?.includes(name) || !stored[name]) throw new Error('Select a loaded device first.');
-  await chrome.storage.sync.set({ [DRM_SELECTED[kind]]: name, device_type: kind, enabled: true });
+  await chrome.storage.sync.set({ [DRM_SELECTED[kind]]: name, device_type: kind, enabled: true, playready_enabled: false });
 }
 
 export async function removeDevice(kind, name) {

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "Manifesto",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "minimum_chrome_version": "116",
@@ -53,5 +53,29 @@
     "open-sidebar": {
       "description": "__MSG_cmdOpenSidebar__"
     }
-  }
+  },
+  "content_scripts": [
+    {
+      "all_frames": true,
+      "world": "ISOLATED",
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_start",
+      "js": [
+        "playready/bridge.js"
+      ]
+    },
+    {
+      "all_frames": true,
+      "world": "MAIN",
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_start",
+      "js": [
+        "playready/content.js"
+      ]
+    }
+  ]
 }

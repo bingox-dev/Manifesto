@@ -3,6 +3,7 @@
 
 import { DEFAULTS } from './core/defaults.js';
 import { isDrmRecord } from './core/drm-records.js';
+import { PLAYREADY_DEVICE_STORE } from './playready-devices.js';
 import {
   classify,
   shouldIgnore,
@@ -433,6 +434,7 @@ chrome.runtime.onConnect.addListener((port) => {
 // ---------- messages from the popup and options page ----------
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!['delete', 'inspect', 'reset'].includes(msg?.type)) return;
   (async () => {
     await ready;
     if (msg?.type === 'delete') {
@@ -452,7 +454,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
     } else if (msg?.type === 'reset') {
       const stored = await chrome.storage.local.get(null);
-      const resetKeys = Object.keys(stored).filter(key => !isDrmRecord(stored[key]));
+      const resetKeys = Object.keys(stored).filter(key => key !== PLAYREADY_DEVICE_STORE && !isDrmRecord(stored[key]));
       if (resetKeys.length) await chrome.storage.local.remove(resetKeys);
       current = [];
       previous = [];

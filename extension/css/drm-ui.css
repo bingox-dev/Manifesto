@@ -150,3 +150,101 @@
   .kv-label { flex-basis: 50px; font-size: 11px; }
   .kv-input, .kv-select { font-size: 11px; }
 }
+
+.drm-license-status h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.license-engine { padding: 2px 6px; border-radius: 5px; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 500; }
+#bankDrmType { max-width: 155px; }
+.kv-label { flex-basis: 80px; }
+@media (max-width: 400px) { .kv-label { flex-basis: 65px; overflow-wrap: anywhere; } }
+
+.license-diagnostic { margin: 6px 0 0; padding: 6px 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 11px; line-height: 1.4; }
+.license-diagnostic.warning { background: var(--warn-bg); color: var(--warn-fg); }
+
+/* Compact device controls and connected license progress in either theme. */
+.drm-license-status {
+  --license-success: var(--success-ink);
+  --license-success-mark: var(--success-on);
+  margin: 0 12px 7px;
+  padding: 7px 8px 5px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+:root[data-theme='dark'] .drm-license-status {
+  --license-success: var(--success-ink);
+  --license-success-mark: var(--success-on);
+}
+.license-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.license-heading h2 { flex: 0 0 auto; margin: 0; justify-content: flex-start; gap: 5px; white-space: nowrap; font-size: 11.5px; }
+.license-engine { padding: 2px 5px; }
+.license-device-controls { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.drm-device-quick, .drm-device-load {
+  min-width: 0; height: 25px; padding: 0 6px;
+  border: 1px solid var(--control); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: 11px;
+  cursor: pointer;
+}
+.drm-device-quick { flex: 1; text-overflow: ellipsis; }
+.drm-device-load { flex: none; font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
+.drm-device-load:hover { background: var(--accent-soft); border-color: var(--accent); }
+.drm-device-quick:focus-visible, .drm-device-load:focus-visible { outline: var(--ring); outline-offset: 1px; }
+.drm-device-quick:disabled, .drm-device-load:disabled { cursor: default; color: var(--muted); }
+.drm-device-notice { margin: 0 0 5px; font-size: 11px; color: var(--muted); }
+.drm-device-notice.warning { color: var(--danger); }
+.drm-progress { gap: 0; padding: 0; background: transparent; }
+.drm-step { position: relative; min-height: 37px; padding: 3px 1px 2px; gap: 4px; }
+.drm-step::before { z-index: 1; width: 16px; height: 16px; background: var(--surface); }
+.drm-step:not(:last-child)::after {
+  content: ''; position: absolute; top: 11px; left: calc(50% + 11px);
+  width: calc(100% - 22px); height: 1px; background: var(--control);
+}
+.drm-step.ok:has(+ .drm-step.ok)::after { background: var(--license-success); height: 2px; }
+.drm-step.ok { color: var(--license-success); border-color: transparent; background: transparent; }
+.drm-step.ok::before { border-color: var(--license-success); background: var(--license-success); color: var(--license-success-mark); }
+.drm-step.fail { color: var(--drm-ink); border-color: transparent; background: transparent; }
+.drm-step.fail::before { color: var(--bg); }
+.drm-license-status:has(.drm-step.ok):not(:has(.drm-step:not(.ok))) .license-engine { color: var(--license-success); }
+@media (max-width: 365px) {
+  .license-heading { flex-wrap: wrap; }
+  .license-device-controls { flex: 1 1 100%; }
+}
+
+/* License summary mirrors the navigation layout without a second card frame. */
+.drm-license-status { margin: 0 12px 7px; padding: 3px 1px 4px; border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; background: var(--bg); }
+.license-heading { min-height: 28px; gap: 6px; padding: 0 1px 3px; border-bottom: 1px solid var(--border); }
+.license-heading h2 { flex-direction: column; align-items: flex-start; gap: 0; font-size: 11.5px; padding-right: 7px; border-right: 1px solid var(--border-strong); }
+.license-live { display: none; font-size: 11px; color: var(--license-success); font-weight: 500; }
+.drm-license-status:has(.drm-step.ok):not(:has(.drm-step:not(.ok))) .license-live { display: block; }
+.license-live::before { content: '✓'; margin-right: 4px; }
+.license-engine { background: var(--surface-2); }
+.drm-device-quick, .drm-device-load { height: 26px; background: var(--surface); }
+.drm-progress { padding-top: 3px; }
+.drm-step { min-height: 36px; }
+.drm-step::before { width: 17px; height: 17px; background: var(--bg); }
+.drm-step:not(:last-child)::after { top: 12px; }
+.license-diagnostic { margin: 3px 0 0; padding: 4px 6px; }
+
+.settings-page .key-item { border-color: var(--border-strong); border-radius: 8px; }
+.settings-page .key-head { padding: 10px 12px; }
+.settings-page .bank-toolbar, .settings-page .bank-filters { padding-inline: 16px; }
+.settings-page #key-container { padding-inline: 16px; }
+.settings-page .bank-count { margin-left: auto; }
+.settings-page .bank-type, .settings-page #bankClear { min-height: 28px; }
+.settings-page .kv-label { text-transform: none; font-size: 12px; }
+@media (max-width: 420px) {
+  .settings-page .bank-toolbar, .settings-page .bank-filters, .settings-page #key-container { padding-inline: 10px; }
+  .settings-page .bank-count { margin-left: 0; }
+  .settings-page .kv-label { flex-basis: 54px; font-size: 11px; }
+}
+
+/* Quiet license strip, no additional card or shadow. */
+.drm-license-status { margin: 0 12px 4px; padding: 1px 0 4px; border-top: 0; border-bottom: 1px solid var(--border); background: var(--bg); }
+.license-heading { min-height: 25px; margin-bottom: 2px; padding-bottom: 2px; border-bottom: 0; }
+.license-heading h2 { font-size: 11.5px; line-height: 1.15; border-right: 0; padding-right: 0; }
+.license-engine { font-weight: 500; background: var(--surface-2); }
+.drm-device-quick, .drm-device-load { height: 25px; background: var(--bg); border-radius: 6px; }
+.drm-device-load { font-weight: 600; }
+.drm-step { min-height: 29px; padding: 2px 1px 1px; gap: 3px; }
+.drm-step::before { width: 15px; height: 15px; }
+.drm-step:not(:last-child)::after { top: 10px; }
+.drm-step span { font-size: 11px; line-height: 1.1; }

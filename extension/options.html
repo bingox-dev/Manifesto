@@ -2,17 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Manifesto options</title>
     <link rel="icon" href="icons/on-32.png" />
     <link rel="stylesheet" href="css/base.css" />
-    <link rel="stylesheet" href="css/options.css" />
     <link rel="stylesheet" href="css/drm-ui.css" />
+    <link rel="stylesheet" href="css/options.css" />
   </head>
-  <body>
+  <body class="settings-page">
     <main class="page">
       <header class="page-head">
-        <img src="icons/on-48.png" width="36" height="36" alt="" />
-        <div>
+        <div class="logo" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M4.5 5.5h14.7M4.5 12h8.7M4.5 18.5h5.2" stroke-width="2.25" />
+            <path d="M15.6 15.2Q15.6 13.8 16.9 14.5L21.5 17.3Q22.8 18 21.5 18.8L16.9 21.6Q15.6 22.3 15.6 20.9Z" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="page-title">
           <h1 data-i18n="optionsTitle"></h1>
           <p class="muted" id="version"></p>
         </div>
@@ -20,8 +26,62 @@
         <button type="button" class="icon-btn theme-toggle" id="themeToggle" title="Switch theme" aria-label="Switch theme"></button>
       </header>
 
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Settings sections">
+          <div class="settings-nav-group">
+            <span class="settings-nav-title">DRM</span>
+            <a href="#drmSettings">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 4.8 3.6 8.3 8 10 4.4-1.7 8-5.2 8-10V6ZM8 11l2 4 2-4 2 4 2-4" /></svg>
+              <span>Widevine</span>
+            </a>
+            <a href="#playReadySettings">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 4.8 3.6 8.3 8 10 4.4-1.7 8-5.2 8-10V6ZM10.5 9l4.5 3-4.5 3Z" /></svg>
+              <span>PlayReady</span>
+            </a>
+            <a href="#drmCaptureSettings">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" /></svg>
+              <span>Capture settings</span>
+            </a>
+            <a href="#drmBank">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14a6 6 0 1 0-4-4l-7 7v4h4v-3h3v-3h3ZM16 8h.1" /></svg>
+              <span>Key bank &amp; history</span>
+            </a>
+          </div>
+          <div class="settings-nav-group">
+            <span class="settings-nav-title">Preferences</span>
+            <a href="#detection">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v3m11-5h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3m6 0h3a2 2 0 0 0 2-2v-3M7 12h10" /></svg>
+              <span data-i18n="secDetection">Detection</span>
+            </a>
+            <a href="#copying">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 9h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM4 15H3V5a2 2 0 0 1 2-2h10v2" /></svg>
+              <span data-i18n="secCopying">Copying</span>
+            </a>
+            <a href="#output">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18" /></svg>
+              <span data-i18n="secOutput">Output files</span>
+            </a>
+            <a href="#downloads">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+              <span data-i18n="secDownloads">Downloads</span>
+            </a>
+            <a href="#listHistory">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5m-5 0a9 9 0 1 1 .8 6M12 7v5l3 2" /></svg>
+              <span data-i18n="secList">List &amp; history</span>
+            </a>
+            <a href="#notifications">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20a2.5 2.5 0 0 0 4 0M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Z" /></svg>
+              <span data-i18n="secNotifications">Notifications</span>
+            </a>
+            <a href="#dataSettings">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0Zm0 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0" /></svg>
+              <span data-i18n="secData">Data</span>
+            </a>
+          </div>
+        </nav>
+        <div class="settings-content">
       <!-- DRM device and license interception -->
-      <section id="drmSettings">
+      <section id="drmSettings" tabindex="-1">
         <h2>Widevine DRM</h2>
         <div class="opt">
           <label class="check"><input type="checkbox" id="drmEnabled" /><span>Enable Widevine license interception</span></label>
@@ -30,22 +90,37 @@
         </div>
         <div class="opt">
           <span class="label">Local Widevine device (.wvd)</span>
-          <div class="inline"><button type="button" class="btn btn-primary" id="drmImportWvd">Load WVD file</button><button type="button" class="btn btn-danger" id="drmRemoveWvd">Remove selected</button></div>
           <select id="drmWvdSelect" class="wide" aria-label="Local Widevine device"></select>
+          <div class="inline"><button type="button" class="btn btn-primary" id="drmImportWvd">Load WVD file</button><button type="button" class="btn btn-danger" id="drmRemoveWvd">Remove selected</button></div>
           <input type="file" id="drmWvdFile" accept=".wvd" hidden />
         </div>
         <div class="opt">
           <span class="label">Remote CDM (JSON)</span>
-          <div class="inline"><button type="button" class="btn" id="drmImportRemote">Load Remote CDM</button><button type="button" class="btn btn-danger" id="drmRemoveRemote">Remove selected</button></div>
           <select id="drmRemoteSelect" class="wide" aria-label="Remote CDM"></select>
+          <div class="inline"><button type="button" class="btn" id="drmImportRemote">Load Remote CDM</button><button type="button" class="btn btn-danger" id="drmRemoveRemote">Remove selected</button></div>
           <input type="file" id="drmRemoteFile" accept=".json,application/json" hidden />
         </div>
 
         <p class="data-status" id="drmStatus" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="drmCaptureSettings">
-        <h2>Capture settings</h2>
+      <section id="playReadySettings" tabindex="-1">
+        <h2>PlayReady DRM</h2>
+        <div class="opt">
+          <label class="check"><input type="checkbox" id="playReadyEnabled" /><span>Enable PlayReady license interception</span></label>
+          <p class="help">Uses a local PlayReady device to process PlayReady license messages. Reload the player page after switching DRM engines.</p>
+          <p class="drm-ready" id="playReadyReady"></p>
+        </div>
+        <div class="opt">
+          <span class="label">Local PlayReady device (.prd)</span>
+          <select id="playReadySelect" class="wide" aria-label="Local PlayReady device"></select>
+          <div class="inline"><button type="button" class="btn btn-primary" id="playReadyImport">Load PRD file</button><button type="button" class="btn" id="playReadyTest" title="Test the local PRD and challenge generator without sending a request">Test PRD</button><button type="button" class="btn btn-danger" id="playReadyRemove">Remove selected</button></div>
+          <input type="file" id="playReadyFile" accept=".prd" hidden />
+        </div>
+        <p class="data-status" id="playReadyStatus" role="status" aria-live="polite"></p>
+      </section>
+      <section id="drmCaptureSettings" tabindex="-1">
+        <h2>Widevine capture settings</h2>
         <div class="opt row-split">
           <span class="label" id="captureModeLabel">Capture mode</span>
           <div class="drm-choice" role="radiogroup" aria-labelledby="captureModeLabel">
@@ -62,10 +137,16 @@
         </div>
       </section>
 
-      <section id="drmBank">
+      <section id="drmBank" tabindex="-1">
         <h2 class="drm-bank-heading"><span>Key bank &amp; history</span><span id="bankCount" class="bank-count" aria-live="polite">0 saved</span></h2>
         <div class="bank-toolbar">
           <input type="search" class="bank-search" id="bankSearch" placeholder="Search saved entries" aria-label="Search saved entries" autocomplete="off" />
+          <select id="bankDrmType" aria-label="DRM system">
+            <option value="all">All DRM systems</option>
+            <option value="widevine">Widevine</option>
+            <option value="playready">PlayReady</option>
+            <option value="clearkey">ClearKey</option>
+          </select>
           <button type="button" class="btn" id="bankExport" disabled>Export backup</button>
         </div>
         <div class="bank-filters">
@@ -83,7 +164,7 @@
       </section>
 
       <!-- Detection -->
-      <section>
+      <section id="detection" tabindex="-1">
         <h2 data-i18n="secDetection"></h2>
         <div class="opt">
           <label class="check"><input type="checkbox" id="disablePref" data-key="disablePref" /><span data-i18n="disablePref"></span></label>
@@ -133,7 +214,7 @@
       </section>
 
       <!-- Copying -->
-      <section>
+      <section id="copying" tabindex="-1">
         <h2 data-i18n="secCopying"></h2>
         <div class="opt">
           <div class="inline">
@@ -193,7 +274,7 @@
       </section>
 
       <!-- Output files -->
-      <section>
+      <section id="output" tabindex="-1">
         <h2 data-i18n="secOutput"></h2>
         <div class="opt">
           <label class="check"><input type="checkbox" id="filenamePref" data-key="filenamePref" /><span data-i18n="filenamePref"></span></label>
@@ -233,7 +314,7 @@
       </section>
 
       <!-- Downloads -->
-      <section>
+      <section id="downloads" tabindex="-1">
         <h2 data-i18n="secDownloads"></h2>
         <div class="opt">
           <label class="check"><input type="checkbox" id="downloadDirectPref" data-key="downloadDirectPref" /><span data-i18n="downloadDirectPref"></span></label>
@@ -245,7 +326,7 @@
       </section>
 
       <!-- List & history -->
-      <section>
+      <section id="listHistory" tabindex="-1">
         <h2 data-i18n="secList"></h2>
         <div class="opt">
           <label class="check"><input type="checkbox" id="titlePref" data-key="titlePref" /><span data-i18n="titlePref"></span></label>
@@ -263,7 +344,7 @@
       </section>
 
       <!-- Notifications -->
-      <section>
+      <section id="notifications" tabindex="-1">
         <h2 data-i18n="secNotifications"></h2>
         <div class="opt">
           <label class="check"><input type="checkbox" id="notifDetectPref" data-key="notifDetectPref" /><span data-i18n="notifDetectPref"></span></label>
@@ -274,7 +355,7 @@
       </section>
 
       <!-- Data -->
-      <section>
+      <section id="dataSettings" tabindex="-1">
         <h2 data-i18n="secData"></h2>
         <div class="opt row-split">
           <span class="label" data-i18n="exportSettings"></span>
@@ -300,8 +381,11 @@
         </div>
         <p class="data-status" id="dataStatus" role="status" aria-live="polite"></p>
       </section>
+        </div>
+      </div>
     </main>
     <script type="module" src="js/options.js"></script>
+    <script type="module" src="js/ui/options-nav.js"></script>
     <script type="module" src="js/options-drm.js"></script>
     <script type="module" src="js/drm-history.js"></script>
   <script type="module" src="js/ui/theme.js"></script>
