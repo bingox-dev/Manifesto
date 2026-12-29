@@ -544,6 +544,36 @@ select option { background: var(--surface); color: var(--text); }
   gap: 7px;
 }
 .command-line .control-label .icon { color: var(--accent-ink); }
+.preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.preview-edit, .preview-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.preview-edit:hover, .preview-reset:hover { background: var(--surface-2); color: var(--text); }
+.preview-edit[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-ink); }
+.command-mode {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .command-line .preview-size {
   width: 26px;
   height: 24px;
@@ -551,12 +581,12 @@ select option { background: var(--surface); color: var(--text); }
   color: var(--icon-color);
   border-radius: 7px;
 }
-.command-line:has(.cmd:focus-visible) {
+.command-line:has(.cmd:focus-visible, .command-editor:focus-visible) {
   outline: var(--ring);
   outline-offset: -2px;
 }
-.cmd:focus-visible { outline: none; }
-.cmd {
+.cmd:focus-visible, .command-editor:focus-visible { outline: none; }
+.cmd, .command-editor {
   grid-column: 1 / -1;
   align-self: stretch;
   min-height: 0;
@@ -572,6 +602,18 @@ select option { background: var(--surface); color: var(--text); }
   overflow-wrap: anywhere;
   user-select: text;
 }
+.command-editor {
+  width: 100%;
+  height: auto;
+  resize: none;
+  padding: 4px 6px;
+  border: 1px solid var(--control);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+}
+.command-editor:focus-visible { border-color: var(--accent-ink); }
+.preview-reset[hidden], .command-mode[hidden], .command-editor[hidden], .cmd[hidden] { display: none; }
 .panel-actions { display: flex; flex: none; gap: 8px; }
 .panel-actions .btn { height: var(--action-size); border-radius: 11px; border: 0; font-size: 14px; background: var(--surface); }
 .panel-actions .btn-primary {

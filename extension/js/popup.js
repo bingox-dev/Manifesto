@@ -9,7 +9,7 @@ import { describe, formatDuration, pickStreams, protection, qualityOptions, stre
 import { getAll, setValues, withDefaults } from './core/storage.js';
 import { t, applyI18n } from './ui/i18n.js';
 import { icon, mountIcons } from './ui/icons.js';
-import { isDrmRecord, recordsForStream } from './ui/drm-stream-details.js';
+import { isDrmRecord, recordsForStream, kidMatchedRecords } from './ui/drm-stream-details.js';
 import { normalizeType } from './keys-render.js';
 import { buildKodiPlaylist, isKodiStream } from './core/kodi-playlist.js';
 
@@ -69,10 +69,15 @@ let userToggled = false;
 let rowPrefs = {}; // requestId -> { q: quality key or 'none', a: audio keys, s: subtitle keys, name }
 const asked = new Set(); // entries we asked the worker to read again
 const expandedProtection = new Set();
+const commandDrafts = new Map(); // popup-only, never persisted
 
 const isFile = (e) => e.category === 'files' || e.category === 'custom';
 const isDownloadable = (e) => !!settings.downloadDirectPref && isFile(e);
 const prefsOf = (e) => rowPrefs[e.requestId] || {};
+const draftFor = (e) => {
+  const draft = commandDrafts.get(e.requestId);
+  return draft && draft.method === settings.copyMethod && draft.url === e.url ? draft : undefined;
+};
 
 function viewMode() {
   if (settings.tabPrevious && !settings.noRestorePref) return 'previous';
@@ -117,6 +122,15 @@ function commandFor(e, method = settings.copyMethod) {
     const keys = new Set(records.flatMap(record => record.keys)
       .filter(key => /^[0-9a-f]{32}:[0-9a-f]{32}$/i.test(key))
       .map(key => key.toLowerCase()));
+    // Rescue: no record matched this manifest URL, but saved keys carry KIDs
+    // that the manifest itself declares. Attach them anyway.
+    if (!keys.size) {
+      for (const match of kidMatchedRecords(drmRecords.values(), prot)) {
+        for (const key of match.keys) {
+          if (/^[0-9a-f]{32}:[0-9a-f]{32}$/i.test(key)) keys.add(key.toLowerCase());
+        }
+      }
+    }
     for (const key of keys) result.text += ` --key ${key}`;
   }
   return result;
@@ -189,6 +203,12 @@ async function render() {
   const sameWindowKind = all.filter((e) => !!e.tabData?.incognito === !!active?.incognito);
   const forTab = all.filter((e) => e.tabId === active?.id);
   const prev = lists.urlStorageRestore || [];
+  if (commandDrafts.size) {
+    const entries = new Map([...all, ...prev].map(e => [e.requestId, e]));
+    for (const [id, draft] of commandDrafts) {
+      if (entries.get(id)?.url !== draft.url || draft.method !== settings.copyMethod) commandDrafts.delete(id);
+    }
+  }
 
   const thisTab = topLevel(forTab);
   ui.countThis.textContent = thisTab.top.length || '';
@@ -229,10 +249,16 @@ async function render() {
     if (first) expanded = first.requestId;
   }
 
-  // keep the caret in the file name field across a re-render
-  const focusId = document.activeElement?.closest?.('.row')?.dataset.id;
-  const focusName = document.activeElement?.classList?.contains('save-name');
-  const caret = focusName ? document.activeElement.selectionStart : null;
+  // Keep the file name caret or manual command selection across a re-render.
+  const focused = document.activeElement;
+  const focusId = focused?.closest?.('.row')?.dataset.id;
+  const focusName = focused?.classList.contains('save-name');
+  const focusEditor = focused?.classList.contains('command-editor');
+  const focusField = focusName ? '.save-name' : focusEditor ? '.command-editor' : null;
+  const caret = focusField ? focused.selectionStart : null;
+  const selectionEnd = focusEditor ? focused.selectionEnd : caret;
+  const selectionDirection = focusEditor ? focused.selectionDirection : 'none';
+  const editorScroll = focusEditor ? focused.scrollTop : 0;
 
   const openPicker = ui.body.querySelector('.row.open .track-picker[open]');
   const openKind = openPicker?.dataset.kind;
@@ -245,11 +271,12 @@ async function render() {
     if (picker) picker.open = true;
   }
 
-  if (focusName && focusId) {
-    const input = ui.body.querySelector(`.row[data-id="${CSS.escape(focusId)}"] .save-name`);
-    if (input) {
-      input.focus();
-      input.setSelectionRange(caret, caret);
+  if (focusField && focusId) {
+    const input = ui.body.querySelector(`.row[data-id="${CSS.escape(focusId)}"] ${focusField}`);
+    if (input && !input.hidden) {
+      input.focus({ preventScroll: focusEditor });
+      input.setSelectionRange(caret, selectionEnd, selectionDirection);
+      if (focusEditor) input.scrollTop = editorScroll;
     }
   }
 
@@ -493,7 +520,7 @@ function buildPanel(e) {
     updatePreview(e, panel);
   });
   input.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter') copy([e], panel.querySelector('.copy-main'));
+    if (ev.key === 'Enter') copyPanel(e, panel.querySelector('.copy-main'));
   });
   const ext = el('span', 'ext');
   const editName = el('label', 'edit-name');
@@ -524,12 +551,12 @@ function buildPanel(e) {
   panel.append(output);
 
   const dock = el('div', 'command-dock');
-  dock.append(commandPreview(e));
+  dock.append(commandPreview(e, panel));
 
   const actions = el('div', 'panel-actions');
   const copyBtn = el('button', 'btn btn-primary copy-main');
   copyBtn.type = 'button';
-  copyBtn.addEventListener('click', () => copy([e], copyBtn));
+  copyBtn.addEventListener('click', () => copyPanel(e, copyBtn));
   actions.append(copyBtn);
   if (isKodiStream(e)) {
     const kodi = el('button', 'btn kodi-export');
@@ -559,7 +586,7 @@ function buildPanel(e) {
   return panel;
 }
 
-function commandPreview(entry) {
+function commandPreview(entry, panel) {
   const card = el('div', 'command-line');
   const label = el('span', 'control-label');
   label.title = entry.filename;
@@ -585,7 +612,60 @@ function commandPreview(entry) {
     reflectSize();
   });
   reflectSize();
-  card.append(label, resize, cmd);
+  if (VIEW === 'popup') {
+    const manual = el('span', 'command-mode', t('commandManual'));
+    manual.hidden = true;
+    label.append(manual);
+
+    const tools = el('div', 'preview-tools');
+    const edit = el('button', 'preview-edit');
+    edit.type = 'button';
+    edit.setAttribute('aria-controls', 'commandEditor');
+    const reset = el('button', 'preview-reset', t('commandReset'));
+    reset.type = 'button';
+    reset.title = t('commandResetHint');
+    reset.hidden = true;
+    tools.append(edit, reset, resize);
+
+    const editor = el('textarea', 'command-editor');
+    editor.id = 'commandEditor';
+    editor.setAttribute('aria-label', t('commandEditHint'));
+    editor.spellcheck = false;
+    editor.autocomplete = 'off';
+    editor.hidden = true;
+    edit.addEventListener('click', () => {
+      let draft = draftFor(entry);
+      if (!draft) {
+        draft = { method: settings.copyMethod, url: entry.url, text: cmd.textContent, editing: false };
+        commandDrafts.set(entry.requestId, draft);
+      }
+      draft.editing = !draft.editing;
+      if (draft.editing) {
+        previewExpanded = true;
+        reflectSize();
+      }
+      updatePreview(entry, panel);
+      if (draft.editing) {
+        editor.focus();
+        editor.setSelectionRange(editor.value.length, editor.value.length);
+      }
+    });
+    editor.addEventListener('input', () => {
+      const draft = draftFor(entry);
+      if (!draft?.editing) return;
+      draft.text = editor.value;
+      cmd.textContent = draft.text;
+      panel.querySelector('.copy-main').disabled = !draft.text.trim();
+    });
+    reset.addEventListener('click', () => {
+      commandDrafts.delete(entry.requestId);
+      updatePreview(entry, panel);
+      edit.focus();
+    });
+    card.append(label, tools, cmd, editor);
+  } else {
+    card.append(label, resize, cmd);
+  }
   return card;
 }
 
@@ -786,7 +866,10 @@ function drmNotice(prot) {
 
 /** Displays only existing DRM records associated with this detected manifest. */
 function streamDrmDetails(stream, protection) {
-  const matches = recordsForStream(drmRecords.values(), stream, protection);
+  let matches = recordsForStream(drmRecords.values(), stream, protection);
+  // Rescue: match saved records by the stream's declared KIDs when the
+  // manifest URL did not link them.
+  if (!matches.length) matches = kidMatchedRecords(drmRecords.values(), protection);
   if (!matches.length) return null;
 
   const details = el('section', 'drm-stream-details');
@@ -806,8 +889,10 @@ function streamDrmDetails(stream, protection) {
       fields.append(drmDetailRow('Keys', select, () => keys.map(key => `--key ${key}`).join(' ')));
     }
 
-    const manifestLabel = `${normalizeType(manifest.type)} · ${manifest.url}`;
-    fields.append(drmDetailRow('Manifest', detailInput(manifestLabel), () => manifest.url));
+    if (manifest?.url) {
+      const manifestLabel = `${normalizeType(manifest.type)} · ${manifest.url}`;
+      fields.append(drmDetailRow('Manifest', detailInput(manifestLabel), () => manifest.url));
+    }
     details.append(fields);
   }
   return details;
@@ -849,12 +934,30 @@ function copyLabel(method) {
 function updatePreview(e, panel) {
   const { chosen } = qualityFor(e);
   const r = commandFor(e);
-  panel.querySelector('.cmd').textContent = r.text;
+  const draft = draftFor(e);
+  const cmd = panel.querySelector('.cmd');
+  cmd.textContent = draft?.text ?? r.text;
+  if (VIEW === 'popup') {
+    const editor = panel.querySelector('.command-editor');
+    const edit = panel.querySelector('.preview-edit');
+    const editing = !!draft?.editing;
+    cmd.hidden = editing;
+    editor.hidden = !editing;
+    if (editing && editor.value !== draft.text) editor.value = draft.text;
+    if (!draft) editor.value = '';
+    edit.title = t(editing ? 'commandDoneHint' : 'commandEditHint');
+    edit.setAttribute('aria-label', edit.title);
+    edit.setAttribute('aria-pressed', String(editing));
+    edit.replaceChildren(icon(editing ? 'check' : 'pencil', 14), t(editing ? 'commandDone' : 'commandEdit'));
+    panel.querySelector('.preview-reset').hidden = !draft;
+    panel.querySelector('.command-mode').hidden = !draft;
+  }
   const ext = outputExt(settings.copyMethod, settings, chosen);
   const extNode = panel.querySelector('.ext');
   extNode.textContent = ext ? (ext === 'auto' ? 'auto' : `.${ext}`) : t('noFileName');
   extNode.title = ext ? '' : t('noFileNameHint');
   const btn = panel.querySelector('.copy-main');
+  if (VIEW === 'popup') btn.disabled = !!draft && !draft.text.trim();
   if (!btn.classList.contains('done')) {
     btn.replaceChildren(icon('copy', 17, 2), copyLabel(settings.copyMethod));
   }
@@ -905,10 +1008,16 @@ function markDone(btn) {
   }, 1400);
 }
 
-async function copy(entries, btn) {
+function copyPanel(entry, btn) {
+  const draft = draftFor(entry);
+  if (draft && !draft.text.trim()) return;
+  return copy([entry], btn, draft?.text);
+}
+
+async function copy(entries, btn, editedText) {
   if (!entries.length) return;
   let fellBack = false;
-  const lines = entries.map((e) => {
+  const lines = editedText !== undefined ? [editedText] : entries.map((e) => {
     const r = commandFor(e);
     if (r.fellBack) fellBack = true;
     return r.text;

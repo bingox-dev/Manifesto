@@ -41,3 +41,26 @@ export function recordsForStream(records, stream, protection) {
     .filter(Boolean)
     .sort((a, b) => (b.record.timestamp || 0) - (a.record.timestamp || 0));
 }
+
+/**
+ * Saved records matched by key KID alone, for streams whose manifest URL did
+ * not match any record (for example players that load the manifest outside
+ * the intercepted XHR/fetch paths). Newest record first.
+ */
+export function kidMatchedRecords(records, protection) {
+  const kids = new Set((protection?.kids || []).map(normalizeKid).filter(Boolean));
+  if (!kids.size) return [];
+  return [...records]
+    .filter(isDrmRecord)
+    .map(record => {
+      if (!Array.isArray(record.keys)) return null;
+      const keys = keyLines(record).filter(line => {
+        const kid = normalizeKid(String(line).split(':')[0]);
+        return kid && kids.has(kid);
+      });
+      if (!keys.length) return null;
+      return { record, manifest: manifests(record)[0] || null, keys };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (b.record.timestamp || 0) - (a.record.timestamp || 0));
+}

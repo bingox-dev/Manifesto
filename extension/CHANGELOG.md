@@ -12,6 +12,7 @@ Local preview based on 2.0.0. A release number has not been assigned.
 
 ### Improvements
 
+- Added Widevine fallback key recovery for players that register the EME license handler through `session.onmessage` instead of `addEventListener`. When a license response cannot be matched to a re-signed challenge, the extension now replays a license request from the captured `initData` and license URL using the selected WVD device, without altering the normal interception path.
 - Stopped the isolated page bridge from processing events before the preference is confirmed or after opt-out. Cleared stale status information when access is revoked.
 - Added package checks for unrecognized or changed minified JavaScript files. Refreshed the README screenshots using sample streams.
 - Unified typography, colors, buttons and navigation across the popup, Side Panel and Options. Settings sections have direct links and adapt to narrow windows.
@@ -19,6 +20,8 @@ Local preview based on 2.0.0. A release number has not been assigned.
 - Aligned resolution buttons in a grid. Audio and subtitle lists now have room for language and codec information, with bulk selection controls.
 - Combined the output tool choices into one selector, simplified mux controls and kept the primary copy action visible.
 - Made the command preview expandable from three to eight lines in the standard popup. Restored the previous spacing after feedback on the extra-dense trial.
+
+- Added a KID-based fallback when matching saved key records to a detected manifest: if no record links to the manifest URL, records whose saved key KIDs match the KIDs declared by the stream's DRM protection are now attached to the N_m3u8DL-RE command and shown in the stream details, so the copied command always carries its keys.
 
 ### Community feedback
 
